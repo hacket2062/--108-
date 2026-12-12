@@ -1,0 +1,96 @@
+{
+  "project": "智光學園：108知識遠征",
+  "phase": "Round 1 — 四年級上學期骨架與原創數學示範關卡",
+  "targetPlatforms": ["web-desktop", "web-tablet", "web-mobile-portrait"],
+  "artDirection": "明亮奇幻學園（本輪採色塊與簡單圖示，附圖僅作風格參考）",
+  "curriculumPolicy": {
+    "primaryPublisher": "康軒",
+    "developmentOrder": [
+      "四年級上學期",
+      "四年級下學期",
+      "五年級上學期",
+      "五年級下學期",
+      "六年級上學期",
+      "六年級下學期"
+    ],
+    "syncDisclaimer": "出版社已定為康軒，但學年度、英語系列、冊別與正式單元目錄尚待核對；本專案目前未宣稱與任何年度課本完全同步。",
+    "originalContentRule": "所有題目、解析與故事皆為原創草稿並標記待審核，未複製教材原文、圖片、習作或第三方題庫。"
+  },
+  "records": [
+    {
+      "id": "khs-g4s1-math-demo",
+      "academicYear": "待核對",
+      "publisher": "康軒",
+      "subject": "數學",
+      "series": "待核對",
+      "volume": "待核對",
+      "grade": 4,
+      "semester": "上學期",
+      "unit": "待核對（目前僅掛載原創工程示例，不代表康軒四上第一單元）",
+      "competency": "同分母分數的使用量與剩餘量（原創教學示例）",
+      "source": "原創草稿（待教研審核）",
+      "verificationStatus": "未完成教材對照（僅供工程與玩法驗證）",
+      "playableForKids": true
+    },
+    {
+      "id": "khs-g4s1-math-official",
+      "academicYear": "待核對",
+      "publisher": "康軒",
+      "subject": "數學",
+      "series": "待核對",
+      "volume": "待核對",
+      "grade": 4,
+      "semester": "上學期",
+      "unit": "待核對",
+      "competency": "待核對（未取得可信目錄前不虛構單元或課綱代碼）",
+      "source": "待核對官方目錄後編寫原創題",
+      "verificationStatus": "待核對",
+      "playableForKids": false
+    },
+    {
+      "id": "khs-g4s1-chinese-official",
+      "academicYear": "待核對",
+      "publisher": "康軒",
+      "subject": "國語",
+      "series": "待核對",
+      "volume": "待核對",
+      "grade": 4,
+      "semester": "上學期",
+      "unit": "待核對",
+      "competency": "待核對",
+      "source": "待核對官方目錄後編寫原創題",
+      "verificationStatus": "待核對",
+      "playableForKids": false
+    },
+    {
+      "id": "khs-g4s1-english-official",
+      "academicYear": "待核對",
+      "publisher": "康軒",
+      "subject": "英語",
+      "series": "待核對（需確認康軒英語系列名稱）",
+      "volume": "待核對",
+      "grade": 4,
+      "semester": "上學期",
+      "unit": "待核對",
+      "competency": "待核對",
+      "source": "待核對官方目錄後編寫原創題",
+      "verificationStatus": "待核對",
+      "playableForKids": false
+    },
+    {
+      "id": "khs-g4s1-science-official",
+      "academicYear": "待核對",
+      "publisher": "康軒",
+      "subject": "自然",
+      "series": "待核對",
+      "volume": "待核對",
+      "grade": 4,
+      "semester": "上學期",
+      "unit": "待核對",
+      "competency": "待核對",
+      "source": "待核對官方目錄後編寫原創題",
+      "verificationStatus": "待核對",
+      "playableForKids": false
+    }
+  ]
+}

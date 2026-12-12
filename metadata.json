@@ -1,0 +1,6 @@
+{
+  "name": "智光學園：108知識遠征",
+  "description": "四年級數學灰盒關卡原型 — 同分母分數的使用量與剩餘量（示例題，非正式教材）。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

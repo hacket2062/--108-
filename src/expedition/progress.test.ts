@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { campaign } from "./campaign";
+import { freshQuest, isQuestSave, isStageVisible, lensCount, owns, QUEST_BACKUP, QUEST_KEY,
+  questReducer, rank, readQuest, writeQuest, type QuestSave } from "./progress";
+
+function finish(save: QuestSave, stage: number) {
+  let next = questReducer(save, { type: "start", stage });
+  for (const encounter of campaign[stage].encounters) {
+    for (let idx = Math.min(encounter.goal, encounter.initial); idx < Math.max(encounter.goal, encounter.initial); idx++) {
+      next = questReducer(next, { type: "toggle", tile: idx });
+      assert.ok(isQuestSave(next));
+    }
+    next = questReducer(next, { type: "cast" });
+    assert.equal(next.active?.phase, "review");
+    next = questReducer(next, { type: "next" });
+    assert.ok(isQuestSave(next));
+  }
+  return next;
+}
+
+test("three main stages reveal the secret, grants are deterministic and replays cannot farm rewards", () => {
+  assert.equal(isStageVisible(freshQuest, 3), false);
+  assert.equal(questReducer(freshQuest, { type: "start", stage: 3 }), freshQuest);
+  assert.equal(questReducer(freshQuest, { type: "equip", item: "wand" }), freshQuest);
+  const bridge = finish(freshQuest, 0);
+  assert.equal(owns(bridge, "wand"), true);
+  assert.equal(owns(bridge, "spirit"), true);
+  assert.deepEqual(rank(bridge), { level: 2, experience: 30 });
+  const forge = finish(bridge, 1);
+  assert.equal(lensCount(forge), 3);
+  const vault = finish(forge, 2);
+  assert.equal(owns(vault, "guardian"), true);
+  assert.equal(isStageVisible(vault, 3), true);
+  const secret = finish(vault, 3);
+  assert.equal(owns(secret, "dragon"), true);
+  const replayed = finish(secret, 1);
+  assert.deepEqual(rank(replayed), { level: 5, experience: 120 });
+  assert.equal(lensCount(replayed), 3);
+});
+
+test("separated groups with the same total need regrouping, and drain tasks cannot add new tiles", () => {
+  let save = questReducer(finish(freshQuest, 0), { type: "start", stage: 1 });
+  for (const slot of [0, 1, 2, 3, 4, 5, 6]) save = questReducer(save, { type: "toggle", tile: slot });
+  save = questReducer(questReducer(save, { type: "cast" }), { type: "next" });
+  for (const slot of [0, 1, 2, 3, 6, 7, 8, 9]) save = questReducer(save, { type: "toggle", tile: slot });
+  const miss = questReducer(save, { type: "cast" });
+  assert.equal(miss.active?.phase, "play");
+  assert.equal(miss.active?.misses, 1);
+  assert.deepEqual(miss.active?.tiles, save.active?.tiles);
+  for (const slot of [4, 5, 8, 9]) save = questReducer(save, { type: "toggle", tile: slot });
+  assert.equal(questReducer(save, { type: "cast" }).active?.phase, "review");
+  const drain = questReducer(finish(finish(freshQuest, 0), 1), { type: "start", stage: 2 });
+  assert.equal(questReducer(drain, { type: "toggle", tile: 7 }), drain);
+  assert.equal(questReducer(drain, { type: "next" }), drain);
+});
+
+test("equipped aids preserve the learner's board and lens consumption cannot repeat from the same active hint", () => {
+  const ready = finish(finish(freshQuest, 0), 1);
+  let save = questReducer(ready, { type: "start", stage: 2 });
+  assert.equal(questReducer(save, { type: "aid", aid: "wand" }), save);
+  save = questReducer(save, { type: "equip", item: "wand" });
+  const wand = questReducer(save, { type: "aid", aid: "wand" });
+  assert.equal(wand.active?.usedAid, true);
+  assert.deepEqual(wand.active?.tiles, save.active?.tiles);
+  const lens = questReducer(wand, { type: "aid", aid: "lens" });
+  assert.equal(lensCount(lens), 2);
+  assert.equal(questReducer(lens, { type: "aid", aid: "lens" }), lens);
+  assert.deepEqual(lens.active?.tiles, save.active?.tiles);
+});
+
+test("verified quest writes preserve prior data, reject stale tabs and leave unreadable originals in place", () => {
+  const entries = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, value: string) => { entries.set(key, value); },
+  };
+  const first = writeQuest(storage, null, questReducer(freshQuest, { type: "start", stage: 0 }));
+  const second = writeQuest(storage, first.raw, questReducer(first.save, { type: "toggle", tile: 0 }));
+  assert.equal(entries.get(QUEST_BACKUP), first.raw);
+  assert.deepEqual(readQuest(storage), second);
+  assert.throws(() => writeQuest(storage, first.raw, first.save), /另一個分頁/);
+  entries.set(QUEST_KEY, '{"version":99}');
+  assert.throws(() => writeQuest(storage, second.raw, second.save));
+  assert.equal(entries.get(QUEST_KEY), '{"version":99}');
+});

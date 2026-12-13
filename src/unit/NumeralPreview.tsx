@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BookOpen, ChevronLeft, Lightbulb } from "lucide-react";
+import { BookOpen, ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
 import { QUESTIONS } from "./numeralContent";
+import { playCorrectSound, playHintSound, playTapSound, playVictorySound } from "../utils/sound";
+import { StarArchiveScene } from "./StarArchiveScene";
 import {
   applyUnitAction, isNumeral, MAX_DRAFT_LENGTH, normalizeDigits, startUnit, summarize,
   type UnitSave,
@@ -64,6 +66,7 @@ export default function NumeralPreview() {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [entered, setEntered] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   function fail(message: string) {
@@ -168,7 +171,10 @@ export default function NumeralPreview() {
       return;
     }
     perform(previous => previous ? applyUnitAction(previous, { type: "submit" }) : previous, next => {
-      if (next?.phase === "answer") setFeedback("再試一次。看看每個數字放在哪一位。");
+      if (next?.phase === "answer") {
+        setFeedback("再試一次。看看每個數字放在哪一位。");
+      }
+      if (next?.phase === "review") playCorrectSound(!soundEnabled);
       setDraft(next?.draft ?? "");
     });
   }
@@ -204,6 +210,16 @@ export default function NumeralPreview() {
           <a href="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-[#1e3a5f]">
             <ChevronLeft aria-hidden="true" size={18} /> 回學園
           </a>
+          <button className={secondary} type="button" aria-pressed={soundEnabled}
+            onClick={() => {
+              if (!soundEnabled) playTapSound(false);
+              setSoundEnabled(!soundEnabled);
+            }}>
+            {soundEnabled
+              ? <Volume2 aria-hidden="true" size={16} className="mr-1 inline" />
+              : <VolumeX aria-hidden="true" size={16} className="mr-1 inline" />}
+            音效
+          </button>
           <div className="text-sm text-[#37526d]" role="status">
             {issue ? "未保存" : saving ? "保存中…" : save ? "已保存" : ""}
           </div>
@@ -227,6 +243,7 @@ export default function NumeralPreview() {
             </div>
           ) : !entered ? (
             <div className="space-y-4">
+              <StarArchiveScene />
               <p>把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。</p>
               <p className="text-sm text-[#37526d]">範圍是 0 到 99,999,999。進度存在這個瀏覽器。</p>
               <button className={primary} disabled={busy} onClick={() => begin()}>
@@ -236,6 +253,7 @@ export default function NumeralPreview() {
           ) : result ? (
             <div className="space-y-4">
               <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">本次練習完成</h2>
+              <StarArchiveScene />
               <dl className="space-y-2 rounded-xl border border-[#d4dfec] bg-[#f4f8fd] p-4">
                 <div><dt className="inline">位值盤練習 </dt><dd className="inline font-bold">{result.practice}／2 題</dd></div>
                 <div><dt className="inline">新題無輔助首答正確 </dt><dd className="inline font-bold">{result.independent}／2 題</dd></div>
@@ -260,7 +278,11 @@ export default function NumeralPreview() {
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
                     previous => previous ? applyUnitAction(previous, { type: "confirm" }) : previous,
-                    next => { setDraft(next?.draft ?? ""); setFeedback(""); },
+                    next => {
+                      setDraft(next?.draft ?? "");
+                      setFeedback("");
+                      if (next?.phase === "summary") playVictorySound(!soundEnabled);
+                    },
                   )}>看完解析，繼續</button>
                 </div>
               ) : (
@@ -278,7 +300,10 @@ export default function NumeralPreview() {
                     <div className="flex flex-wrap gap-2">
                       <button type="submit" disabled={busy} className={primary}>送出答案</button>
                       <button type="button" disabled={busy || record.hintLevel === 3} className={secondary}
-                        onClick={() => perform(previous => previous ? applyUnitAction(previous, { type: "hint" }) : previous)}>
+                        onClick={() => perform(
+                          previous => previous ? applyUnitAction(previous, { type: "hint" }) : previous,
+                          () => playHintSound(!soundEnabled),
+                        )}>
                         <Lightbulb aria-hidden="true" className="mr-1 inline" size={17} />
                         {record.hintLevel === 0 ? "看提示" : record.hintLevel === 2 ? "看示範" : record.hintLevel === 3 ? "已顯示示範" : "下一個提示"}
                       </button>

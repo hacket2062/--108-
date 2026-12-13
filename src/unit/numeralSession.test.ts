@@ -433,11 +433,12 @@ test("preview coverage links only real grade-four upper drafts and never opens o
   assert.ok(units.every(unit => unit.id.includes("-g4-s1-")));
   const linked = units.filter(unit => unit.previews.length > 0);
   assert.deepEqual(linked.map(unit => unit.id).sort(), Object.keys(CANDIDATE_PREVIEWS).sort());
-  assert.equal(linked.length, 27);
+  assert.equal(linked.length, 35);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u05")?.previews.map(item => item.path), ["/distance-preview"]);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.map(item => item.path), ["/triangle-preview"]);
-  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-chinese-r1")?.previews.length, 0);
-  for (const subject of ["math", "english", "science"]) {
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-chinese-r1")?.previews[0].path,
+    "/unit-lab?subject=reading&lesson=reading-ladder-shade");
+  for (const subject of ["math", "english", "science", "chinese"]) {
     assert.ok(units.filter(unit => unit.id.includes("-" + subject + "-")).every(unit => unit.previews.length > 0));
   }
   assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u03")?.previews.length, 2);

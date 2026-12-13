@@ -44,7 +44,7 @@ export function MathTrail() {
   return (
     <section aria-labelledby="math-trail-heading" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id="math-trail-heading" className="text-xl font-black">數學學習路線</h2>
+        <h2 id="math-trail-heading" tabIndex={-1} className="scroll-mt-4 text-xl font-black">數學學習路線</h2>
         <p className="text-sm font-semibold text-[#37526d]" role="status">本機已完成 {completed}／{progress.length} 關</p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">

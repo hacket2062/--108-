@@ -1,9 +1,4 @@
-/**
- * 素材與視覺設定（明亮奇幻學園｜灰盒色塊與簡單圖示版）
- * 參考附圖的色票方向（暖羊皮紙、學園深藍、暖金框、清透天空藍、翡翠綠），
- * 目前先以色塊與簡單圖示實作，正式切圖美術素材後續只需更新此設定檔。
- */
-
+/** 素材與視覺設定。角色立繪及浮島場景集中在 academyArt。 */
 export type FontScale = 'sm' | 'md' | 'lg';
 
 export const FONT_SCALE_OPTIONS: { id: FontScale; label: string; rootClass: string }[] = [
@@ -15,9 +10,9 @@ export const FONT_SCALE_OPTIONS: { id: FontScale; label: string; rootClass: stri
 export const ASSET_CONFIG = {
   gameTitle: '智光學園：108知識遠征',
   academySubtitle: '明亮奇幻學園學習冒險',
-  artStageNote: '美術階段：灰盒色塊與幾何圖示（參考附圖色系，正式立繪後續替換）',
+  artStageNote: '學園場景、星羽、學科精靈與發條測驗偶',
 
-  /** 附圖僅作風格與色票參考，本輪不直接載入未去背原圖 */
+  /** 暖羊皮紙、深藍和暖金為學園主要色調。 */
   referencePalette: {
     canvasSky: '#F4F7FB',
     parchment: '#FFFDF7',
@@ -36,14 +31,14 @@ export const ASSET_CONFIG = {
       blockBg: 'bg-[#1E3A5F]',
       blockBorder: 'border-[#C68B2C]',
       accentText: 'text-[#1E3A5F]',
-      spriteUrl: null as string | null,
+      actor: 'explorer',
     },
     companion: {
       name: '算數小精靈',
       role: '觀念引導夥伴',
       blockBg: 'bg-amber-400',
       blockBorder: 'border-amber-700',
-      spriteUrl: null as string | null,
+      actor: 'math',
     },
     enemy: {
       name: '發條測驗偶',
@@ -51,7 +46,7 @@ export const ASSET_CONFIG = {
       blockBg: 'bg-[#7C4A2D]',
       blockBorder: 'border-[#C68B2C]',
       accentText: 'text-[#7C4A2D]',
-      spriteUrl: null as string | null,
+      actor: 'sentinel',
     },
   },
 

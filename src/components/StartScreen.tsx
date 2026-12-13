@@ -9,6 +9,7 @@ import {
   Swords,
 } from "lucide-react";
 import { ASSET_CONFIG } from "../config/assets";
+import { AcademyPanorama, AcademyPortrait } from "../art/AcademyArt";
 import { CURRICULUM_POLICY } from "../config/curriculum";
 import { SaveData } from "../storage/saveManager";
 
@@ -55,37 +56,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         {/* 左側主視覺：明亮奇幻學園幾何色塊與自製學園徽章 SVG */}
         <section className="flex flex-col justify-between rounded-2xl border-2 border-[#D4C5A2] bg-[#FFFDF7] p-6 shadow-sm lg:col-span-7 lg:p-8">
           <div>
-            {/* 學園紋章與標題鎖定區 */}
+            {/* 星羽頭像與學園標題 */}
             <div className="flex items-center gap-4">
-              <svg
-                viewBox="0 0 64 64"
-                className="h-14 w-14 shrink-0 sm:h-16 sm:w-16"
-                aria-hidden="true"
-              >
-                <rect
-                  x="4"
-                  y="4"
-                  width="56"
-                  height="56"
-                  rx="14"
-                  fill="#1E3A5F"
-                  stroke="#C68B2C"
-                  strokeWidth="3.5"
-                />
-                {/* 浮空書塔幾何剪影 */}
-                <path
-                  d="M16 42 L32 48 L48 42 L48 25 L32 31 L16 25 Z"
-                  fill="#FEF3C7"
-                  stroke="#C68B2C"
-                  strokeWidth="2"
-                />
-                <path d="M32 31 L32 48" stroke="#C68B2C" strokeWidth="2" />
-                {/* 學園晨星 */}
-                <path
-                  d="M32 10 L35 18 L43 21 L35 24 L32 30 L29 24 L21 21 L29 18 Z"
-                  fill="#38BDF8"
-                />
-              </svg>
+              <AcademyPortrait actor="explorer" className="size-14 sm:size-16" />
               <div>
                 <p className="text-xs font-bold tracking-wide text-[#8A621B]">
                   康軒優先 · 四年級 115 暫定索引已建檔（四上優先）
@@ -201,93 +174,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         {/* 右側：簡明 3 步玩法圖解 + 教材誠實聲明 */}
         <aside className="flex flex-col justify-between rounded-2xl border border-[#D4DFEC] bg-white p-6 lg:col-span-5">
           <div>
-            {/* 明亮浮島色塊示意圖（純幾何 SVG，供後續美術替換） */}
-            <div className="mb-5 overflow-hidden rounded-xl border border-[#D4DFEC] bg-[#EAF4FD] p-4">
-              <svg
-                viewBox="0 0 320 120"
-                className="h-24 w-full"
-                role="img"
-                aria-label="智光學園浮島灰盒示意圖"
-              >
-                {/* 雲層 */}
-                <ellipse
-                  cx="70"
-                  cy="96"
-                  rx="58"
-                  ry="16"
-                  fill="#FFFFFF"
-                  opacity="0.85"
-                />
-                <ellipse
-                  cx="250"
-                  cy="92"
-                  rx="64"
-                  ry="18"
-                  fill="#FFFFFF"
-                  opacity="0.85"
-                />
-                {/* 左側浮島（星算浮島） */}
-                <polygon points="36,78 118,78 100,104 54,104" fill="#9A7B56" />
-                <rect
-                  x="34"
-                  y="70"
-                  width="86"
-                  height="10"
-                  rx="4"
-                  fill="#34D399"
-                />
-                <rect
-                  x="52"
-                  y="40"
-                  width="20"
-                  height="30"
-                  rx="2"
-                  fill="#FFFDF7"
-                  stroke="#1E3A5F"
-                  strokeWidth="2"
-                />
-                <polygon points="48,40 62,24 76,40" fill="#1E3A5F" />
-                {/* 連結拱橋 */}
-                <path
-                  d="M118,76 Q160,54 202,76"
-                  fill="none"
-                  stroke="#C68B2C"
-                  strokeWidth="4"
-                  strokeDasharray="6 4"
-                />
-                {/* 右側浮島（智光本院） */}
-                <polygon
-                  points="198,74 290,74 272,102 216,102"
-                  fill="#8C6D46"
-                />
-                <rect
-                  x="196"
-                  y="66"
-                  width="96"
-                  height="10"
-                  rx="4"
-                  fill="#10B981"
-                />
-                <rect
-                  x="220"
-                  y="30"
-                  width="44"
-                  height="36"
-                  rx="3"
-                  fill="#FFFDF7"
-                  stroke="#1E3A5F"
-                  strokeWidth="2"
-                />
-                <polygon points="214,30 242,12 270,30" fill="#C68B2C" />
-                {/* 飄浮星燈 */}
-                <circle cx="160" cy="28" r="6" fill="#F59E0B" />
-                <circle cx="130" cy="44" r="3.5" fill="#FBBF24" />
-                <circle cx="192" cy="40" r="3.5" fill="#FBBF24" />
-              </svg>
-              <p className="mt-1 text-center text-xs font-medium text-[#486581]">
-                明亮奇幻學園灰盒示意 · 正式美術立繪後續替換
-              </p>
-            </div>
+            <AcademyPanorama className="mb-5 h-32 sm:h-40" />
 
             <h2 className="text-lg font-extrabold text-[#172B44]">
               怎麼玩這一關？

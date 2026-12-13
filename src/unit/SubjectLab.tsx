@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones } from "lucide-react";
+import { AcademyPanorama, AcademyPortrait } from "../art/AcademyArt";
 import { MathTrail } from "./MathTrail";
+import { SubjectDock } from "./SubjectDock";
 import { MATH_PREVIEW_ORDER } from "./mathPreviewCatalog";
 import { getSubjectLessons, selectSubjectLesson, subjects, type ObservationTableData, type SubjectLesson, type SubjectId } from "./subjectLabContent";
 import { readSubjectCompletion, recordSubjectCompletion, subjectCompletionKey, SUBJECT_COMPLETION_PREFIX } from "./subjectCompletion";
@@ -197,9 +199,12 @@ function Exercise({ exercise, subject }: { exercise: SubjectLesson; subject: Sub
   return (
     <div className="space-y-4">
       <section className={card + " space-y-4"} aria-labelledby="exercise-title">
-        <div>
-          <p className="text-sm font-semibold text-[#65512c]">{exercise.label}</p>
-          <h1 id="exercise-title" className="mt-1 text-2xl font-black">{exercise.title}</h1>
+        <div className="flex items-start gap-3">
+          <AcademyPortrait actor={subject} className="size-12" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#65512c]">{exercise.label}</p>
+            <h1 id="exercise-title" className="mt-1 text-2xl font-black">{exercise.title}</h1>
+          </div>
         </div>
         {task && <p>{exercise.instruction}</p>}
         {task && media.kind === "passage" && (
@@ -292,6 +297,8 @@ function LabMenu() {
         <h1 className="text-3xl font-black leading-tight">學園試玩室</h1>
         <p className="mt-2">四上四科 · {previewExerciseCount} 組練習</p>
       </div>
+      <AcademyPanorama className="h-32 sm:h-48" />
+      <SubjectDock />
       <MathTrail />
       {subjectIds.map(id => {
         const subject = subjects[id];
@@ -302,7 +309,7 @@ function LabMenu() {
         return (
           <section key={id} aria-labelledby={"subject-" + id} className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <h2 id={"subject-" + id} className="flex items-center gap-2 text-xl font-black">
+              <h2 id={"subject-" + id} tabIndex={-1} className="flex scroll-mt-4 items-center gap-2 text-xl font-black">
                 <Icon aria-hidden="true" className="size-5 shrink-0 text-[#1e3a5f]" />
                 {subject.label}
               </h2>

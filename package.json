@@ -15,7 +15,8 @@
     "preview:unit": "vite preview --outDir .audit/unit-preview-dist --host 127.0.0.1 --port 4176 --strictPort",
     "test:browser:unit": "node scripts/round4-browser-checks.mjs",
     "test:browser:lab": "node scripts/subject-lab-browser-checks.mjs",
-    "test:browser:mobile": "node scripts/mobile-calculation-browser-checks.mjs"
+    "test:browser:mobile": "node scripts/mobile-calculation-browser-checks.mjs",
+    "test:browser:art": "node scripts/academy-art-browser-checks.mjs"
   },
   "dependencies": {
     "lucide-react": "0.575.0",

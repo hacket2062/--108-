@@ -3,16 +3,15 @@ import { ignoreShortcut } from "../utils/keyboard";
 import {
   AlertTriangle,
   CheckCircle2,
-  Cog,
   HelpCircle,
   Lightbulb,
   Pause,
   Shield,
   Sparkles,
   Swords,
-  User,
 } from "lucide-react";
 import { ASSET_CONFIG } from "../config/assets";
+import { AcademyPortrait } from "../art/AcademyArt";
 import { FractionQuestion, QuestionOption } from "../data/questions";
 import {
   ActionType,
@@ -161,14 +160,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1 lg:gap-3">
             {/* 敵人卡片 */}
             <div className="rounded-xl border-2 border-[#D4C5A2] bg-[#FFFDF7] p-3 lg:rounded-2xl lg:p-4">
-              <div className="flex items-center gap-2.5 lg:gap-3">
-                <div
-                  className={`hidden h-10 w-10 shrink-0 lg:flex items-center justify-center rounded-lg border-2 text-amber-200 lg:h-14 lg:w-14 lg:rounded-xl ${ASSET_CONFIG.characters.enemy.blockBg} ${ASSET_CONFIG.characters.enemy.blockBorder}`}
-                  aria-hidden="true"
-                >
-                  <Cog className="h-5 w-5 lg:h-7 lg:w-7" />
-                </div>
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5 lg:gap-3">
+                <AcademyPortrait actor={ASSET_CONFIG.characters.enemy.actor} className="size-[36px] sm:size-[48px] lg:size-[64px]" />
+                <div className="min-w-[min(100%,3.5rem)] flex-1 wrap-anywhere">
                   <h2 className="text-xs font-black text-[#172B44] sm:text-sm lg:text-base">
                     <span className="lg:hidden">守衛</span>
                     <span className="hidden lg:inline">
@@ -190,14 +184,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
             {/* 玩家卡片 */}
             <div className="rounded-xl border-2 border-[#BDD4EB] bg-white p-3 lg:rounded-2xl lg:p-4">
-              <div className="flex items-center gap-2.5 lg:gap-3">
-                <div
-                  className={`hidden h-10 w-10 shrink-0 lg:flex items-center justify-center rounded-lg border-2 text-amber-200 lg:h-14 lg:w-14 lg:rounded-xl ${ASSET_CONFIG.characters.player.blockBg} ${ASSET_CONFIG.characters.player.blockBorder}`}
-                  aria-hidden="true"
-                >
-                  <User className="h-5 w-5 lg:h-7 lg:w-7" />
-                </div>
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2.5 lg:gap-3">
+                <AcademyPortrait actor={ASSET_CONFIG.characters.player.actor} className="size-[36px] sm:size-[48px] lg:size-[64px]" />
+                <div className="min-w-[min(100%,3.5rem)] flex-1 wrap-anywhere">
                   <h2 className="text-xs font-black text-[#172B44] sm:text-sm lg:text-base">
                     <span className="lg:hidden">你</span>
                     <span className="hidden lg:inline">

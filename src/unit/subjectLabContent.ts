@@ -1,4 +1,5 @@
 import { additionalLessons } from "./subjectLabAdvanced";
+import { g4s1SubjectLessons } from "./g4s1SubjectLessons";
 
 export type ExerciseStep = {
   prompt: string;
@@ -12,7 +13,7 @@ export interface ObservationTableData {
   intro: string;
   caption: string;
   columns: readonly { title: string; unit?: string }[];
-  rows: readonly { label: string; values: readonly number[] }[];
+  rows: readonly { label: string; values: readonly (number | string)[] }[];
 }
 
 export type SubjectExercise = {
@@ -123,6 +124,11 @@ export const subjects = {
 
 export type SubjectId = keyof typeof subjects;
 
+export function subjectLessonPath(subject: SubjectId, lesson: string | null) {
+  const path = "/unit-lab?subject=" + subject;
+  return lesson === null ? path : path + "&lesson=" + encodeURIComponent(lesson);
+}
+
 const nextLessons = {
   reading: {
     id: "sequence",
@@ -221,7 +227,7 @@ const nextLessons = {
 } satisfies Record<SubjectId, SubjectExercise & { id: string }>;
 
 export function getSubjectLessons(subject: SubjectId): readonly SubjectLesson[] {
-  return [{ ...subjects[subject], id: null }, nextLessons[subject], ...additionalLessons[subject]];
+  return [{ ...subjects[subject], id: null }, nextLessons[subject], ...additionalLessons[subject], ...g4s1SubjectLessons[subject]];
 }
 
 export function selectSubjectLesson(subject: SubjectId, lesson: string | null): SubjectLesson {

@@ -4,6 +4,9 @@ import { ANGLE_UNIT } from "./angleContent";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { DIVISION_UNIT, divisionDraft } from "./divisionContent";
+import { DISTANCE_UNIT } from "./distanceContent";
+import { grade4UpperPreviewCoverage, CANDIDATE_PREVIEWS } from "./previewCoverageData";
+import { getPlayableOfficialUnits } from "../config/curriculum";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { QUESTIONS } from "./numeralContent";
 import { READING_UNIT } from "./readingContent";
@@ -397,4 +400,36 @@ test("angle accepts whole degrees and checks the scale that starts at the baseli
   }
   assert.equal(save.phase, "summary");
   assert.equal(summarize(save, unit).independent, 1);
+});
+
+test("distance conversion includes mixed units, the remaining route, comparison and addition", () => {
+  const unit = DISTANCE_UNIT;
+  const expected = [3 * 1000, 2 * 1000 + 350, 4600 - 4 * 1000, 2 * 1000 + 80 - 1980, 1000 + 650 + 1750];
+  let save = startUnit(null, "distance", unit);
+  for (const [index, question] of unit.questions.entries()) {
+    assert.equal(question.answer, String(expected[index]));
+    assert.equal(question.guide !== undefined, index < 3);
+    assert.equal(save.records[index].supportExposed, index < 3);
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(save.phase, "summary");
+  assert.equal(summarize(save, unit).independent, 2);
+});
+
+test("preview coverage links only real grade-four upper drafts and never opens official units", () => {
+  const groups = grade4UpperPreviewCoverage();
+  const units = groups.flatMap(group => group.units);
+  assert.equal(groups.length, 4);
+  assert.equal(units.length, 35);
+  assert.ok(units.every(unit => unit.id.includes("-g4-s1-")));
+  const linked = units.filter(unit => unit.previews.length > 0);
+  assert.deepEqual(linked.map(unit => unit.id).sort(), Object.keys(CANDIDATE_PREVIEWS).sort());
+  assert.equal(linked.length, 10);
+  assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u05")?.previews.map(item => item.path), ["/distance-preview"]);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.length, 0);
+  assert.equal(getPlayableOfficialUnits(1).length, 0);
 });

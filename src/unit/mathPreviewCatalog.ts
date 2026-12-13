@@ -34,6 +34,11 @@ export const MATH_PREVIEWS = {
     title: "星庫整數除法",
     description: "用直式練習整除、有餘數和商的零佔位。",
   },
+  distance: {
+    path: "/distance-preview",
+    title: "星庫路線里程",
+    description: "把公里換成公尺，計算總長、剩餘與相差。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;

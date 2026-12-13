@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones } from "lucide-react";
 import { AcademyPanorama, AcademyPortrait } from "../art/AcademyArt";
 import { MathTrail } from "./MathTrail";
+import { PreviewCoverage } from "./PreviewCoverage";
 import { SubjectDock } from "./SubjectDock";
 import { MATH_PREVIEW_ORDER } from "./mathPreviewCatalog";
-import { getSubjectLessons, selectSubjectLesson, subjects, type ObservationTableData, type SubjectLesson, type SubjectId } from "./subjectLabContent";
+import { getSubjectLessons, selectSubjectLesson, subjectLessonPath, subjects, type ObservationTableData, type SubjectLesson, type SubjectId } from "./subjectLabContent";
 import { readSubjectCompletion, recordSubjectCompletion, subjectCompletionKey, SUBJECT_COMPLETION_PREFIX } from "./subjectCompletion";
 
 const icons = { reading: BookOpen, listening: Headphones, science: FlaskConical };
@@ -304,7 +305,6 @@ function LabMenu() {
         const subject = subjects[id];
         const lessons = getSubjectLessons(id);
         const finished = lessons.filter(lesson => completion[subjectCompletionKey(id, lesson.id)] === "complete").length;
-        const href = "/unit-lab?subject=" + id;
         const Icon = icons[id];
         return (
           <section key={id} aria-labelledby={"subject-" + id} className="space-y-3">
@@ -317,7 +317,7 @@ function LabMenu() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {lessons.map(exercise => {
-                const path = exercise.id ? href + "&lesson=" + exercise.id : href;
+                const path = subjectLessonPath(id, exercise.id);
                 const status = completion[subjectCompletionKey(id, exercise.id)];
                 return (
                   <a key={path} href={path} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
@@ -335,6 +335,7 @@ function LabMenu() {
           </section>
         );
       })}
+      <PreviewCoverage />
     </section>
   );
 }

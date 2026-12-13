@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
+import { DIVISION_UNIT, divisionDraft } from "./divisionContent";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { QUESTIONS } from "./numeralContent";
 import { READING_UNIT } from "./readingContent";
@@ -310,4 +311,59 @@ test("integer multiplication checks the two partial products, the multiple of te
   persistUnit(storage, null, save, scope);
   assert.deepEqual(readUnit(storage, scope).save, save);
   assert.equal(readUnit(storage, MATH_STORAGE.arithmetic).save, null);
+});
+
+test("division stores both canonical answer parts and checks every quotient and remainder", () => {
+  const unit = DIVISION_UNIT;
+  let save = startUnit(null, "division", unit);
+  const invalidValues = ["32:", ":0", "32:0:0", "032:0", "-32:0", "32.0:0", divisionDraft("3:2", "0")];
+  for (const value of invalidValues) {
+    const draft = applyUnitAction(save, { type: "draft", value }, unit);
+    assert.equal(applyUnitAction(draft, { type: "submit" }, unit), draft);
+  }
+  for (const [index, question] of unit.questions.entries()) {
+    const [dividend, divisor] = question.operands;
+    assert.equal(question.answer, Math.floor(dividend / divisor) + ":" + dividend % divisor);
+    assert.ok(divisor > 0);
+    const value = index === 0 ? divisionDraft("３２", "０") : question.answer;
+    save = applyUnitAction(save, { type: "draft", value }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.deepEqual(save.records[index].firstAnswer, { value: question.answer, correct: true });
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(save.phase, "summary");
+  assert.equal(summarize(save, unit).independent, 2);
+});
+
+test("opening the optional written calculation counts as support and preserves older math saves", () => {
+  const unit = ARITHMETIC_STORAGE.unit;
+  const show = { type: "show-calculation" } as const;
+  const writing = startUnit(null, "no-calculation");
+  assert.equal(applyUnitAction(writing, show), writing);
+  let save = startUnit(null, "calculation", unit);
+  assert.equal(applyUnitAction(save, show, unit), save);
+  for (const [index, question] of unit.questions.entries()) {
+    assert.ok(isUnitSave(JSON.parse(JSON.stringify(save)), unit));
+    if (index === 3) {
+      const legacy = structuredClone(save);
+      assert.equal(legacy.records[index].writtenCalculationShown, undefined);
+      assert.ok(isUnitSave(legacy, unit));
+      const forged = structuredClone(save);
+      forged.records[index + 1].writtenCalculationShown = true;
+      assert.equal(isUnitSave(forged, unit), false);
+      save = applyUnitAction(save, show, unit);
+      assert.equal(applyUnitAction(save, show, unit), save);
+      assert.equal(save.records[index].writtenCalculationShown, true);
+      assert.equal(save.records[index].hintLevel, 0);
+    }
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(applyUnitAction(save, show, unit), save);
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.ok(isUnitSave(save, unit));
+  assert.equal(summarize(save, unit).independent, 2);
+  assert.equal(summarize(save, unit).hinted, 0);
 });

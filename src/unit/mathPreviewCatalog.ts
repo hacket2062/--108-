@@ -24,6 +24,11 @@ export const MATH_PREVIEWS = {
     title: "星庫整數乘法",
     description: "拆開十位和個位，分別算出部分積。",
   },
+  division: {
+    path: "/divide-preview",
+    title: "星庫整數除法",
+    description: "用直式練習整除、有餘數和商的零佔位。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;

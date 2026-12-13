@@ -429,7 +429,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／5 關").waitFor();
+    await trail.getByText("本機已完成 0／6 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -437,6 +437,7 @@ try {
   await run("arithmetic completes all six questions, supports carry, borrow and zero, and hides the board for transfer", async page => {
     await page.goto(preview + calcRoute);
     await button(page, "開始練習").click();
+    await page.getByText("位值輔助", { exact: true }).click();
     const board = page.getByRole("table", { name: "加減位值表" });
     await board.waitFor();
     await answerBox(page).fill("９００２２３０");
@@ -483,7 +484,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／5 關").waitFor();
+    await trail.getByText("本機已完成 1／6 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -500,7 +501,8 @@ try {
     await assertReflow();
     await page.getByRole("link", { name: /星庫大數加減/ }).click();
     await button(page, "開始練習").click();
-    await page.getByRole("table", { name: "加減位值表" }).waitFor();
+    await page.getByRole("region", { name: "直式算式" }).waitFor();
+    await button(page, "放大直式").click();
     await assertReflow();
     await answerBox(page).fill(calcAnswers[0]);
     await answerBox(page).press("Enter");
@@ -514,6 +516,7 @@ try {
     await page.goto(preview + "/unit-lab");
     await page.getByRole("link", { name: /星庫整數乘法/ }).click();
     await button(page, "開始練習").click();
+    await page.getByText("位值輔助", { exact: true }).click();
     const board = page.getByRole("region", { name: "乘數位值拆解" });
     await board.getByText("248 × 20", { exact: true }).waitFor();
     await board.getByText("248 × 3", { exact: true }).waitFor();
@@ -523,6 +526,7 @@ try {
     await button(page, "繼續練習").click();
     await page.getByText("5,704", { exact: true }).waitFor();
     await confirm(page);
+    await page.getByText("位值輔助", { exact: true }).click();
     await board.getByText("306 × 0", { exact: true }).waitFor();
     await board.getByText("306 × 40", { exact: true }).last().waitFor();
     await submit(page, multiplyAnswers[1]);
@@ -548,7 +552,8 @@ try {
   await run("multiplication opens on a 320px viewport with 200% text and keyboard submission", async page => {
     await page.goto(preview + multiplyRoute);
     await button(page, "開始練習").click();
-    await page.getByRole("region", { name: "乘數位值拆解" }).waitFor();
+    await page.getByRole("region", { name: "直式算式" }).waitFor();
+    await button(page, "放大直式").click();
     await page.screenshot({ path: ".audit/screenshots/multiplication-practice.png", fullPage: true });
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

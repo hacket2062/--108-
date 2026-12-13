@@ -77,6 +77,7 @@ const questions: readonly ArithmeticQuestion[] = [
 export const ARITHMETIC_UNIT = {
   unitId: "g4-s1-math-calc-draft-01",
   contentVersion: 1,
+  writtenCalculation: true,
   questions,
   parseAnswer: parseNumeral,
 } satisfies UnitDefinition;

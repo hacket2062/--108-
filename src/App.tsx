@@ -1,549 +1,405 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BattleScreen } from './components/BattleScreen';
-import { CurriculumModal } from './components/CurriculumModal';
-import { PauseModal } from './components/PauseModal';
-import { ResultScreen } from './components/ResultScreen';
-import { StartScreen } from './components/StartScreen';
-import { UtilityBar } from './components/UtilityBar';
-import { WorldMapScreen } from './components/WorldMapScreen';
-import { FONT_SCALE_OPTIONS, FontScale } from './config/assets';
-import { SubjectId } from './config/curriculum';
-import { getQuestionByIndex, QuestionOption } from './data/questions';
 import {
-  ActionType,
-  BattleState,
-  computeFirstTryRate,
-  createInitialBattleState,
-  resolveTurn,
-} from './game/battle';
-import { gradeAnswer, GradeResult, requestHint } from './game/grading';
-import {
-  ActiveBattleSnapshot,
-  loadSaveData,
-  SaveData,
-  SaveUiStatus,
-  saveWithVerification,
-} from './storage/saveManager';
-import {
-  playCorrectSound,
+  playTapSound,
   playCountSound,
   playHintSound,
-  playTapSound,
+  playCorrectSound,
   playVictorySound,
-} from './utils/sound';
+} from "./utils/sound";
+import React, { useEffect, useReducer, useRef, useState } from "react";
+import { BattleScreen } from "./components/BattleScreen";
+import { CurriculumModal } from "./components/CurriculumModal";
+import { PauseModal } from "./components/PauseModal";
+import { ResultScreen } from "./components/ResultScreen";
+import { StartScreen } from "./components/StartScreen";
+import { UtilityBar } from "./components/UtilityBar";
+import { WorldMapScreen } from "./components/WorldMapScreen";
+import { Modal } from "./components/Modal";
+import { FONT_SCALE_OPTIONS } from "./config/assets";
+import { getQuestionByIndex } from "./data/questions";
+import { createInitialBattleState } from "./game/battle";
+import {
+  feedbackFor,
+  initialSession,
+  sessionReducer,
+  type Event,
+} from "./game/session";
+import {
+  archiveAndReset,
+  BACKUP_KEY,
+  defaultStorage,
+  loadSaveData,
+  SAVE_KEY,
+  saveWithVerification,
+  type SaveOperationResult,
+  type SaveUiStatus,
+} from "./storage/saveManager";
+import { ignoreShortcut } from "./utils/keyboard";
 
-type ScreenMode = 'title' | 'map' | 'battle' | 'result';
-
-function hasAutostartParam(): boolean {
-  if (typeof window === 'undefined') return false;
-  return new URLSearchParams(window.location.search).get('autostart') === '1';
+function readStored(key: string): string | null {
+  try {
+    return defaultStorage()?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
 }
-
+function download(name: string, value: string) {
+  const url = URL.createObjectURL(
+    new Blob([value], { type: "application/json;charset=utf-8" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function underSaveLock(
+  fn: () => SaveOperationResult,
+): Promise<SaveOperationResult> {
+  if (!navigator.locks)
+    throw Error("此瀏覽器不支援安全的多分頁存檔，請更新瀏覽器。");
+  return navigator.locks.request(SAVE_KEY, fn);
+}
 export default function App() {
-  const initialLoad = useRef(loadSaveData());
-
-  const [saveData, setSaveData] = useState<SaveData>(initialLoad.current.data);
+  const [loaded] = useState(() => loadSaveData());
+  const [state, dispatch] = useReducer(
+    sessionReducer,
+    loaded.data,
+    initialSession,
+  );
   const [saveStatus, setSaveStatus] = useState<SaveUiStatus>(
-    initialLoad.current.loadedFromStorage ? 'saved' : 'unsaved'
+    loaded.loadedFromStorage ? "saved" : loaded.issue ? "error" : "unsaved",
   );
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const [screen, setScreen] = useState<ScreenMode>(() =>
-    hasAutostartParam() ? 'battle' : 'title'
-  );
-  const [selectedSubject, setSelectedSubject] = useState<SubjectId>(
-    initialLoad.current.data.lastSubjectId
-  );
-  const [showCurriculumModal, setShowCurriculumModal] = useState(false);
-
-  // 戰鬥狀態
-  const [battle, setBattle] = useState<BattleState>(() =>
-    createInitialBattleState()
-  );
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [selectedAction, setSelectedAction] = useState<ActionType | null>(null);
-  const [wrongAttempts, setWrongAttempts] = useState(0);
-  const [hintsRequestedThisTurn, setHintsRequestedThisTurn] = useState(0);
-  const [countedCells, setCountedCells] = useState<number[]>([]);
-  const [feedback, setFeedback] = useState<GradeResult | null>(null);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-
-  const turnTimerRef = useRef<number | null>(null);
-
-  const currentQuestion = getQuestionByIndex(questionIndex);
-
-  // 清除進行中的回合轉場計時器
-  const clearTurnTimer = useCallback(() => {
-    if (turnTimerRef.current !== null) {
-      window.clearTimeout(turnTimerRef.current);
-      turnTimerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => () => clearTurnTimer(), [clearTurnTimer]);
-
-  // 同步 HTML 字級類別
+  const [error, setError] = useState<string | null>(loaded.issue);
+  const [issue, setIssue] = useState<string | null>(loaded.issue);
+  const [curriculum, setCurriculum] = useState(false);
+  const [demoGate, setDemoGate] = useState(false);
+  const [confirmedDemo, setConfirmedDemo] = useState(false);
+  const safeToLeave = useRef(false);
+  const raw = useRef(loaded.raw),
+    blocked = useRef(!loaded.canWrite),
+    queue = useRef(Promise.resolve());
+  const currentRevision = useRef(state.revision);
+  currentRevision.current = state.revision;
+  const [persistedRevision, setPersistedRevision] = useState(0);
+  const save = state.save,
+    snap = save.activeBattle;
+  const status: SaveUiStatus = error
+    ? "error"
+    : state.revision > persistedRevision
+      ? "saving"
+      : saveStatus;
   useEffect(() => {
-    const html = document.documentElement;
-    FONT_SCALE_OPTIONS.forEach((opt) => html.classList.remove(opt.rootClass));
-    const activeOpt =
-      FONT_SCALE_OPTIONS.find((opt) => opt.id === saveData.fontScale) ??
-      FONT_SCALE_OPTIONS[1];
-    html.classList.add(activeOpt.rootClass);
-  }, [saveData.fontScale]);
-
-  // 同步遊戲狀態機到 document.body.dataset.state
+    if (!state.revision) return;
+    const { revision, save: pending } = state;
+    queue.current = queue.current.then(async () => {
+      if (blocked.current) return;
+      try {
+        const result = await underSaveLock(() =>
+          saveWithVerification(pending, undefined, raw.current),
+        );
+        if (!result.ok) throw Error(result.errorMessage);
+        raw.current = result.raw!;
+        setPersistedRevision(revision);
+        dispatch({ type: "persisted", revision, data: result.data });
+        if (currentRevision.current === revision) {
+          setSaveStatus("saved");
+          setError(null);
+        }
+      } catch (e) {
+        blocked.current = true;
+        setSaveStatus("error");
+        setError(e instanceof Error ? e.message : "尚未保存，請匯出目前進度。");
+      }
+    });
+  }, [state.revision]);
   useEffect(() => {
-    let bodyState = 'title';
-    if (screen === 'battle') {
-      bodyState = isPaused ? 'paused' : 'playing';
-    } else if (screen === 'result') {
-      bodyState = 'gameover';
-    } else if (screen === 'map') {
-      bodyState = 'map';
-    }
-    document.body.dataset.state = bodyState;
-  }, [screen, isPaused]);
-
-  // 誠實寫入與驗證本機存檔
-  const commitSave = useCallback((nextData: SaveData): boolean => {
-    setSaveStatus('saving');
-    const result = saveWithVerification(nextData);
-    if (result.ok) {
-      setSaveData(result.data);
-      setSaveStatus('saved');
-      setSaveError(null);
-      return true;
-    }
-    setSaveData(nextData);
-    setSaveStatus('error');
-    setSaveError(result.errorMessage ?? '本機存檔失敗。');
-    return false;
-  }, []);
-
-  // 建立當前進行中戰鬥快照
-  const buildBattleSnapshot = useCallback(
-    (overrides?: Partial<ActiveBattleSnapshot>): ActiveBattleSnapshot => ({
-      battle,
-      questionIndex,
-      selectedAction,
-      wrongAttempts,
-      hintsRequestedThisTurn,
-      countedCells,
-      hintLevel: feedback && !feedback.isCorrect ? feedback.hintLevel : 0,
-      isPaused,
-      savedAt: new Date().toISOString(),
-      ...overrides,
-    }),
-    [
-      battle,
-      countedCells,
-      feedback,
-      hintsRequestedThisTurn,
-      isPaused,
-      questionIndex,
-      selectedAction,
-      wrongAttempts,
-    ]
-  );
-
-  // 全域靜音快捷鍵 (M)
-  const handleToggleMute = useCallback(() => {
-    const nextMuted = !saveData.muted;
-    commitSave({ ...saveData, muted: nextMuted });
-  }, [commitSave, saveData]);
-
-  useEffect(() => {
-    const onGlobalKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key.toLowerCase() === 'm') {
-        handleToggleMute();
+    const changed = (e: StorageEvent) => {
+      if (e.key === SAVE_KEY && e.newValue !== raw.current) {
+        blocked.current = true;
+        setError("其他分頁或視窗已更新存檔。請匯出目前進度，再重新載入。");
+        setSaveStatus("error");
       }
     };
-    window.addEventListener('keydown', onGlobalKey);
-    return () => window.removeEventListener('keydown', onGlobalKey);
-  }, [handleToggleMute]);
-
-  const handleChangeFontScale = (scale: FontScale) => {
-    playTapSound(saveData.muted);
-    commitSave({ ...saveData, fontScale: scale });
-  };
-
-  const handleSelectSubject = (subj: SubjectId) => {
-    playTapSound(saveData.muted);
-    setSelectedSubject(subj);
-    commitSave({ ...saveData, lastSubjectId: subj });
-  };
-
-  // 開啟全新教學試煉關卡
-  const handleStartFreshBattle = useCallback(
-    (stageId = 'g4-s1-math-demo-01') => {
-      clearTurnTimer();
-      playTapSound(saveData.muted);
-      const freshBattle = createInitialBattleState(stageId);
-      setBattle(freshBattle);
-      setQuestionIndex(0);
-      setSelectedAction(null);
-      setWrongAttempts(0);
-      setHintsRequestedThisTurn(0);
-      setCountedCells([]);
-      setFeedback(null);
-      setIsTransitioning(false);
-      setIsPaused(false);
-      setScreen('battle');
-
-      const snapshot: ActiveBattleSnapshot = {
-        battle: freshBattle,
-        questionIndex: 0,
-        selectedAction: null,
-        wrongAttempts: 0,
-        hintsRequestedThisTurn: 0,
-        countedCells: [],
-        hintLevel: 0,
-        isPaused: false,
-        savedAt: new Date().toISOString(),
-      };
-      commitSave({
-        ...saveData,
-        tutorialSeen: true,
-        activeBattle: snapshot,
-      });
-    },
-    [clearTurnTimer, commitSave, saveData]
-  );
-
-  // 從本機存檔恢復進行中試煉
-  const handleResumeSavedBattle = useCallback(() => {
-    const snap = saveData.activeBattle;
-    if (!snap) {
-      handleStartFreshBattle();
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+  useEffect(() => {
+    const html = document.documentElement;
+    FONT_SCALE_OPTIONS.forEach((o) => html.classList.remove(o.rootClass));
+    html.classList.add(
+      FONT_SCALE_OPTIONS.find((o) => o.id === save.fontScale)!.rootClass,
+    );
+  }, [save.fontScale]);
+  useEffect(() => {
+    document.body.dataset.state =
+      state.screen === "battle"
+        ? snap?.isPaused
+          ? "paused"
+          : snap?.phase === "review"
+            ? "review"
+            : "playing"
+        : state.screen === "result"
+          ? "gameover"
+          : state.screen;
+  }, [state.screen, snap?.phase, snap?.isPaused]);
+  useEffect(() => {
+    const protect = (e: BeforeUnloadEvent) => {
+      if (!safeToLeave.current && state.revision > persistedRevision) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", protect);
+    return () => window.removeEventListener("beforeunload", protect);
+  }, [state.revision, persistedRevision]);
+  useEffect(() => {
+    const hide = () => {
+      if (document.hidden) dispatch({ type: "pause", paused: true });
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => document.removeEventListener("visibilitychange", hide);
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!ignoreShortcut(e) && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        dispatch({ type: "mute" });
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const start = () => {
+    if (blocked.current) {
+      setError(error ?? "請先處理存檔問題。");
       return;
     }
-    clearTurnTimer();
-    playTapSound(saveData.muted);
-    setBattle(snap.battle);
-    setQuestionIndex(snap.questionIndex);
-    setSelectedAction(snap.selectedAction);
-    setWrongAttempts(snap.wrongAttempts);
-    setHintsRequestedThisTurn(snap.hintsRequestedThisTurn);
-    setCountedCells(snap.countedCells);
-    if (snap.hintLevel > 0) {
-      const q = getQuestionByIndex(snap.questionIndex);
-      setFeedback(requestHint(q, (snap.hintLevel - 1) as 0 | 1 | 2));
-    } else {
-      setFeedback(null);
+    if (!confirmedDemo) {
+      setDemoGate(true);
+      return;
     }
-    setIsTransitioning(false);
-    setIsPaused(false);
-    setScreen('battle');
-  }, [clearTurnTimer, handleStartFreshBattle, saveData]);
-
-  // 選擇進攻或防護並立即持久化
-  const handleSelectAction = useCallback(
-    (action: ActionType) => {
-      if (isTransitioning || isPaused) return;
-      playTapSound(saveData.muted);
-      setSelectedAction(action);
-      if (feedback?.isCorrect) {
-        setFeedback(null);
-      }
-      commitSave({
-        ...saveData,
-        activeBattle: buildBattleSnapshot({ selectedAction: action }),
-      });
-    },
-    [buildBattleSnapshot, commitSave, feedback, isPaused, isTransitioning, saveData]
-  );
-
-  // 點數分數魔力條的藍色剩餘格
-  const handleToggleCell = useCallback(
-    (cellIndex: number) => {
-      if (isTransitioning || isPaused) return;
-      const exists = countedCells.includes(cellIndex);
-      const nextCells = exists
-        ? countedCells.filter((i) => i !== cellIndex)
-        : [...countedCells, cellIndex];
-      playCountSound(saveData.muted, nextCells.length);
-      setCountedCells(nextCells);
-      commitSave({
-        ...saveData,
-        activeBattle: buildBattleSnapshot({ countedCells: nextCells }),
-      });
-    },
-    [buildBattleSnapshot, commitSave, countedCells, isPaused, isTransitioning, saveData]
-  );
-
-  const handleResetCount = useCallback(() => {
-    playTapSound(saveData.muted);
-    setCountedCells([]);
-    commitSave({
-      ...saveData,
-      activeBattle: buildBattleSnapshot({ countedCells: [] }),
+    if (
+      save.activeBattle &&
+      !window.confirm("重新開始會取代這局進度，累計紀錄會保留。要重新開始嗎？")
+    )
+      return;
+    dispatch({
+      type: "start",
+      runId: createInitialBattleState().runId,
+      now: new Date().toISOString(),
     });
-  }, [buildBattleSnapshot, commitSave, saveData]);
-
-  // 主動點擊提示按鈕
-  const handleRequestHint = useCallback(() => {
-    if (isTransitioning || isPaused) return;
-    const currentLevel = feedback && !feedback.isCorrect ? feedback.hintLevel : 0;
-    const nextFeedback = requestHint(currentQuestion, currentLevel);
-    const nextHints = hintsRequestedThisTurn + 1;
-    playHintSound(saveData.muted);
-    setFeedback(nextFeedback);
-    setHintsRequestedThisTurn(nextHints);
-    commitSave({
-      ...saveData,
-      activeBattle: buildBattleSnapshot({
-        hintsRequestedThisTurn: nextHints,
-        hintLevel: nextFeedback.hintLevel,
-      }),
-    });
-  }, [
-    buildBattleSnapshot,
-    commitSave,
-    currentQuestion,
-    feedback,
-    hintsRequestedThisTurn,
-    isPaused,
-    isTransitioning,
-    saveData,
-  ]);
-
-  // 作答選項
-  const handleSelectOption = useCallback(
-    (option: QuestionOption) => {
-      if (!selectedAction || isTransitioning || isPaused) return;
-
-      const result = gradeAnswer(currentQuestion, option.value, wrongAttempts);
-      setFeedback(result);
-
-      if (!result.isCorrect) {
-        // 答錯絕不扣血：累加錯誤次數並提供分層觀念與操作支援
-        playHintSound(saveData.muted);
-        const nextWrong = wrongAttempts + 1;
-        setWrongAttempts(nextWrong);
-        commitSave({
-          ...saveData,
-          activeBattle: buildBattleSnapshot({
-            wrongAttempts: nextWrong,
-            hintLevel: result.hintLevel,
-          }),
-        });
-        return;
-      }
-
-      // 答對：播放柔和音效，稍作停頓讓孩子看見觀念回饋後結算回合
-      playCorrectSound(saveData.muted);
-      setIsTransitioning(true);
-
-      turnTimerRef.current = window.setTimeout(() => {
-        const nextBattle = resolveTurn(
-          battle,
-          selectedAction,
-          wrongAttempts,
-          hintsRequestedThisTurn
-        );
-        setBattle(nextBattle);
-        setSelectedAction(null);
-        setWrongAttempts(0);
-        setHintsRequestedThisTurn(0);
-        setCountedCells([]);
-        setFeedback(null);
-        setIsTransitioning(false);
-
-        if (nextBattle.status === 'victory') {
-          playVictorySound(saveData.muted);
-          const rate = computeFirstTryRate(nextBattle);
-          const updated: SaveData = {
-            ...saveData,
-            clearCount: saveData.clearCount + 1,
-            bestTurns:
-              saveData.bestTurns === null
-                ? nextBattle.turn
-                : Math.min(saveData.bestTurns, nextBattle.turn),
-            bestFirstTryRate:
-              saveData.bestFirstTryRate === null
-                ? rate
-                : Math.max(saveData.bestFirstTryRate, rate),
-            activeBattle: null,
-          };
-          commitSave(updated);
-          setScreen('result');
-          return;
-        }
-
-        if (nextBattle.status === 'defeat') {
-          commitSave({ ...saveData, activeBattle: null });
-          setScreen('result');
-          return;
-        }
-
-        const nextQIdx = questionIndex + 1;
-        setQuestionIndex(nextQIdx);
-        commitSave({
-          ...saveData,
-          activeBattle: {
-            battle: nextBattle,
-            questionIndex: nextQIdx,
-            selectedAction: null,
-            wrongAttempts: 0,
-            hintsRequestedThisTurn: 0,
-            countedCells: [],
-            hintLevel: 0,
-            isPaused: false,
-            savedAt: new Date().toISOString(),
-          },
-        });
-      }, 550);
-    },
-    [
-      battle,
-      buildBattleSnapshot,
-      commitSave,
-      currentQuestion,
-      hintsRequestedThisTurn,
-      isPaused,
-      isTransitioning,
-      questionIndex,
-      saveData,
-      selectedAction,
-      wrongAttempts,
-    ]
-  );
-
-  // 切換暫停並同步本機存檔
-  const handleTogglePause = useCallback(() => {
-    if (screen !== 'battle' || isTransitioning) return;
-    playTapSound(saveData.muted);
-    const nextPaused = !isPaused;
-    setIsPaused(nextPaused);
-    commitSave({
-      ...saveData,
-      activeBattle: buildBattleSnapshot({ isPaused: nextPaused }),
-    });
-  }, [buildBattleSnapshot, commitSave, isPaused, isTransitioning, saveData, screen]);
-
-  const handleManualSaveInPause = useCallback(() => {
-    playTapSound(saveData.muted);
-    commitSave({
-      ...saveData,
-      activeBattle: buildBattleSnapshot({ isPaused: true }),
-    });
-  }, [buildBattleSnapshot, commitSave, saveData]);
-
-  const handleExitBattleTo = useCallback(
-    (target: 'map' | 'title') => {
-      clearTurnTimer();
-      playTapSound(saveData.muted);
-      commitSave({
-        ...saveData,
-        activeBattle: buildBattleSnapshot({ isPaused: true }),
-      });
-      setIsPaused(false);
-      setScreen(target);
-    },
-    [buildBattleSnapshot, clearTurnTimer, commitSave, saveData]
-  );
-
+  };
+  const send = (event: Event) => {
+    if (event.type === "cell")
+      playCountSound(save.muted, snap?.countedCells.length ?? 0);
+    else if (event.type === "hint") playHintSound(save.muted);
+    else if (event.type === "answer" && snap?.phase === "answering") {
+      const q = getQuestionByIndex(snap.questionIndex),
+        o = q.options.find((o) => o.id === event.id);
+      if (
+        o &&
+        o.value.numerator === q.answer.numerator &&
+        o.value.denominator === q.answer.denominator
+      )
+        playCorrectSound(save.muted);
+      else playHintSound(save.muted);
+    } else if (
+      event.type === "continue" &&
+      snap?.phase === "review" &&
+      snap.selectedAction === "attack" &&
+      snap.battle.enemyHp <= 30
+    )
+      playVictorySound(save.muted);
+    else playTapSound(event.type === "mute" ? !save.muted : save.muted);
+    dispatch(event);
+  };
+  const retry = () => {
+    if (issue) return;
+    blocked.current = false;
+    setError(null);
+    send({ type: "retrySave" });
+  };
+  const recover = async () => {
+    try {
+      const result = await underSaveLock(() =>
+        archiveAndReset(raw.current, { ...save, activeBattle: null }),
+      );
+      if (!result.ok) throw Error(result.errorMessage);
+      safeToLeave.current = true;
+      window.location.reload();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "備份失敗。");
+    }
+  };
+  const battle = snap?.battle ?? state.lastBattle;
   return (
     <div className="academy-canvas flex min-h-screen flex-col">
       <UtilityBar
-        fontScale={saveData.fontScale}
-        onChangeFontScale={handleChangeFontScale}
-        muted={saveData.muted}
-        onToggleMute={handleToggleMute}
-        saveStatus={saveStatus}
-        lastSavedAt={saveData.lastSavedAt}
-        saveError={saveError}
+        fontScale={save.fontScale}
+        onChangeFontScale={(scale) => send({ type: "font", scale })}
+        muted={save.muted}
+        onToggleMute={() => send({ type: "mute" })}
+        saveStatus={status}
+        lastSavedAt={save.lastSavedAt}
+        saveError={error}
       />
-
-      {screen === 'title' && (
+      {(error || issue) && (
+        <section
+          className="m-3 rounded-xl border-2 border-rose-700 bg-white p-4 text-sm"
+          role="alert"
+          aria-label="存檔需要處理"
+        >
+          <p>{error ?? issue}</p>
+          <p>請先保留資料。只有寫入並驗證成功才會顯示已保存。</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              onClick={() =>
+                download(
+                  "智光學園-目前進度.json",
+                  JSON.stringify(save, null, 2),
+                )
+              }
+            >
+              匯出目前進度
+            </button>
+            <button
+              onClick={() =>
+                download(
+                  "智光學園-原始存檔.json",
+                  readStored(SAVE_KEY) ?? raw.current ?? "null",
+                )
+              }
+            >
+              匯出原始存檔
+            </button>
+            <button
+              onClick={() =>
+                download(
+                  "智光學園-上次有效備份.json",
+                  readStored(BACKUP_KEY) ?? "null",
+                )
+              }
+            >
+              匯出上次備份
+            </button>
+            <button onClick={() => window.location.reload()}>重新載入</button>
+            {issue ? (
+              <button onClick={recover}>備份原檔並開始新版</button>
+            ) : (
+              <button onClick={retry}>重試保存</button>
+            )}
+          </div>
+        </section>
+      )}
+      {state.screen === "title" && (
         <StartScreen
-          saveData={saveData}
-          onStartDemo={() => handleStartFreshBattle()}
-          onResumeBattle={handleResumeSavedBattle}
-          onOpenMap={() => {
-            playTapSound(saveData.muted);
-            setScreen('map');
+          saveData={save}
+          onStartDemo={start}
+          onResumeBattle={() => {
+            if (blocked.current) return;
+            if (!confirmedDemo) {
+              setDemoGate(true);
+              return;
+            }
+            send({ type: "resume" });
           }}
-          onOpenCurriculum={() => {
-            playTapSound(saveData.muted);
-            setShowCurriculumModal(true);
-          }}
+          onOpenMap={() => send({ type: "screen", screen: "map" })}
+          onOpenCurriculum={() => setCurriculum(true)}
         />
       )}
-
-      {screen === 'map' && (
+      {state.screen === "map" && (
         <WorldMapScreen
-          selectedSubject={selectedSubject}
-          onSelectSubject={handleSelectSubject}
-          saveData={saveData}
-          onStartStage={handleStartFreshBattle}
-          onResumeBattle={handleResumeSavedBattle}
-          onBackToTitle={() => {
-            playTapSound(saveData.muted);
-            setScreen('title');
+          selectedSubject={save.lastSubjectId}
+          onSelectSubject={(subject) => send({ type: "subject", subject })}
+          saveData={save}
+          onStartStage={start}
+          onResumeBattle={() => {
+            if (blocked.current) return;
+            if (!confirmedDemo) {
+              setDemoGate(true);
+              return;
+            }
+            send({ type: "resume" });
           }}
-          onOpenCurriculum={() => {
-            playTapSound(saveData.muted);
-            setShowCurriculumModal(true);
-          }}
+          onBackToTitle={() => send({ type: "screen", screen: "title" })}
+          onOpenCurriculum={() => setCurriculum(true)}
         />
       )}
-
-      {screen === 'battle' && (
+      {state.screen === "battle" && snap && (
         <BattleScreen
-          battle={battle}
-          question={currentQuestion}
-          selectedAction={selectedAction}
-          countedCells={countedCells}
-          feedback={feedback}
-          isTransitioning={isTransitioning}
-          isPaused={isPaused}
-          onSelectAction={handleSelectAction}
-          onToggleCell={handleToggleCell}
-          onResetCount={handleResetCount}
-          onSelectOption={handleSelectOption}
-          onRequestHint={handleRequestHint}
-          onTogglePause={handleTogglePause}
+          battle={snap.battle}
+          question={getQuestionByIndex(snap.questionIndex)}
+          selectedAction={snap.selectedAction}
+          countedCells={snap.countedCells}
+          feedback={feedbackFor(snap)}
+          isTransitioning={snap.phase === "review"}
+          isPaused={snap.isPaused}
+          onSelectAction={(action) => send({ type: "action", action })}
+          onToggleCell={(index) => send({ type: "cell", index })}
+          onResetCount={() => send({ type: "resetCount" })}
+          onSelectOption={(o) => send({ type: "answer", id: o.id })}
+          onRequestHint={() => send({ type: "hint" })}
+          onTogglePause={() => send({ type: "pause", paused: !snap.isPaused })}
+          onContinue={() =>
+            send({ type: "continue", now: new Date().toISOString() })
+          }
         />
       )}
-
-      {screen === 'result' && (
+      {state.screen === "result" && battle && (
         <ResultScreen
           battle={battle}
-          saveData={saveData}
-          saveStatus={saveStatus}
-          lastSavedAt={saveData.lastSavedAt}
-          onRetry={() => handleStartFreshBattle()}
-          onOpenMap={() => {
-            playTapSound(saveData.muted);
-            setScreen('map');
-          }}
-          onBackToTitle={() => {
-            playTapSound(saveData.muted);
-            setScreen('title');
-          }}
+          saveData={save}
+          saveStatus={status}
+          lastSavedAt={save.lastSavedAt}
+          onRetry={start}
+          onOpenMap={() => send({ type: "screen", screen: "map" })}
+          onBackToTitle={() => send({ type: "screen", screen: "title" })}
         />
       )}
-
-      {screen === 'battle' && isPaused && (
+      {state.screen === "battle" && snap?.isPaused && (
         <PauseModal
-          turn={battle.turn}
-          saveStatus={saveStatus}
-          lastSavedAt={saveData.lastSavedAt}
-          saveError={saveError}
-          onManualSave={handleManualSaveInPause}
-          onResume={handleTogglePause}
-          onRestart={() => handleStartFreshBattle(battle.stageId)}
-          onReturnMap={() => handleExitBattleTo('map')}
-          onReturnTitle={() => handleExitBattleTo('title')}
+          turn={snap.battle.turn}
+          saveStatus={status}
+          lastSavedAt={save.lastSavedAt}
+          saveError={error}
+          onManualSave={retry}
+          onResume={() => send({ type: "pause", paused: false })}
+          onRestart={start}
+          onReturnMap={() => send({ type: "exit", screen: "map" })}
+          onReturnTitle={() => send({ type: "exit", screen: "title" })}
         />
       )}
-
-      {showCurriculumModal && (
-        <CurriculumModal onClose={() => setShowCurriculumModal(false)} />
+      {curriculum && <CurriculumModal onClose={() => setCurriculum(false)} />}
+      {demoGate && (
+        <Modal titleId="demo-title" onClose={() => setDemoGate(false)}>
+          <h2 id="demo-title" className="text-xl font-bold">
+            工程試玩，請成人陪同
+          </h2>
+          <p className="my-4">
+            目前只有原創分數示例，教材對照與獨立學科審核仍待完成。請成人陪同試玩，這次紀錄不能當作已學會的證明。
+          </p>
+          <p>
+            答對後閱讀解析，再按繼續執行行動。觀察守衛預告；護盾只保護當回合，每局最多
+            8 回合。
+          </p>
+          <button
+            className="mt-4"
+            onClick={() => {
+              setConfirmedDemo(true);
+              setDemoGate(false);
+              if (save.activeBattle) send({ type: "resume" });
+              else
+                send({
+                  type: "start",
+                  runId: createInitialBattleState().runId,
+                  now: new Date().toISOString(),
+                });
+            }}
+          >
+            了解，開始陪同試玩
+          </button>
+          <button onClick={() => setDemoGate(false)}>返回</button>
+        </Modal>
       )}
     </div>
   );

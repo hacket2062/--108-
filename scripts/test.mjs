@@ -22,6 +22,7 @@ const compiled = spawnSync(
     "node",
     "src/game/gameLogic.test.ts",
     "src/unit/numeralSession.test.ts",
+    "src/unit/subjectCompletion.ts",
   ],
   { stdio: "inherit" },
 );

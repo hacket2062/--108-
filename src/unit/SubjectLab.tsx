@@ -143,6 +143,7 @@ function Exercise({ exercise, subject }: { exercise: SubjectLesson; subject: Sub
   const result = useRef<HTMLHeadingElement>(null);
   const explanation = useRef<HTMLHeadingElement>(null);
   const task = exercise.steps[step];
+  const multiParagraph = media.kind === "passage" && "paragraphs" in media;
 
   useEffect(() => {
     if (step > 0 || run > 0) (task ? prompt : result).current?.focus();
@@ -211,8 +212,11 @@ function Exercise({ exercise, subject }: { exercise: SubjectLesson; subject: Sub
         {task && <p>{exercise.instruction}</p>}
         {task && media.kind === "passage" && (
           <div className="space-y-2 rounded-xl bg-[#edf4fa] p-4">
-            <h2 className="font-bold">{media.title}</h2>
-            <p>{media.sentences.join("")}</p>
+            <h2 id="lesson-passage" tabIndex={multiParagraph ? -1 : undefined} className="scroll-mt-4 font-bold">{media.title}</h2>
+            {"paragraphs" in media
+              ? media.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+              : <p>{media.sentences.join("")}</p>}
+            {multiParagraph && <a href="#step-title" className="inline-flex min-h-11 items-center font-semibold underline">前往題目</a>}
           </div>
         )}
         {task && media.kind === "speech" && (
@@ -236,10 +240,13 @@ function Exercise({ exercise, subject }: { exercise: SubjectLesson; subject: Sub
       {task && (
         <section className={card} aria-labelledby="step-title">
           <form onSubmit={submit} className="space-y-4">
-            <p className="text-sm font-semibold text-[#65512c]">第 {step + 1}／{exercise.steps.length} 步</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <p className="text-sm font-semibold text-[#65512c]">第 {step + 1}／{exercise.steps.length} 步</p>
+              {multiParagraph && <a href="#lesson-passage" className="inline-flex min-h-11 items-center font-semibold underline">回看短文</a>}
+            </div>
             <fieldset disabled={feedback === "correct"} className="min-w-0 space-y-2">
               <legend className="mb-3 max-w-full">
-                <h2 id="step-title" ref={prompt} tabIndex={-1} className="text-lg font-bold">{task.prompt}</h2>
+                <h2 id="step-title" ref={prompt} tabIndex={-1} className="scroll-mt-4 text-lg font-bold">{task.prompt}</h2>
               </legend>
               {task.choices.map((option, index) => (
                 <label key={option} className="flex min-h-12 items-start gap-3 rounded-lg border border-[#9fb3c7] bg-white px-3 py-3 has-checked:border-[#294d79] has-checked:bg-[#e4effb] has-focus-visible:outline-2 has-focus-visible:outline-[#aa6913]">
@@ -302,6 +309,7 @@ function LabMenu() {
       </div>
       <AcademyPanorama className="h-32 sm:h-48" />
       <SubjectDock />
+      <PreviewCoverage />
       <MathTrail />
       {subjectIds.map(id => {
         const subject = subjects[id];
@@ -337,7 +345,6 @@ function LabMenu() {
           </section>
         );
       })}
-      <PreviewCoverage />
     </section>
   );
 }

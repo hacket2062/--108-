@@ -178,6 +178,76 @@ try {
     await heading(other, "遠征存檔待檢查").waitFor();
     assert.equal((await save(page)).active.tiles[0], true);
   });
+
+  await run("branching rescue uses conserved and equivalent fractions, tactical support, and unlocks a new route", async page => {
+    const mission = "?mission=rescue";
+    await page.goto(normal + path + mission);
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await heading(page, "潮環救援").count(), 0);
+    await page.goto(preview + path + mission);
+    await heading(page, "潮環救援").waitFor();
+    assert.equal(await heading(page, "迷霧回航線").count(), 0);
+    await page.screenshot({ path: ".audit/screenshots/rescue-map.png", fullPage: true });
+    await button(page, "選擇潮閘水道").tap();
+    await button(page, "開啟水門").tap();
+    await page.getByText(/兩側合起來一直是 8\/8/).waitFor();
+    for (let i = 1; i <= 3; i++) {
+      await button(page, "移一份到左閘").tap();
+      await page.getByText(i + "/8", { exact: true }).first().waitFor();
+    }
+    await page.reload();
+    await page.getByText("3/8", { exact: true }).waitFor();
+    await page.getByText("5/8", { exact: true }).waitFor();
+    await button(page, "開啟水門").tap();
+    await heading(page, "接應救援隊").waitFor();
+    await button(page, "出發救援").tap();
+    await page.getByText(/平台還在星潮範圍/).waitFor();
+    await button(page, /放工具.*中央環/).tap();
+    await button(page, "出發救援").tap();
+    await page.getByText(/隊伍還在星潮範圍/).waitFor();
+    await button(page, /站這裡.*左岸/).tap();
+    await button(page, "出發救援").tap();
+    await heading(page, "隊員安全回來了").waitFor();
+    await page.getByText(/數光加入救援隊/).waitFor();
+    await button(page, "回救援路線").tap();
+    await button(page, "選擇浮輪升降台").tap();
+    for (let i = 1; i <= 4; i++) {
+      await button(page, "加一份").tap();
+      await page.getByText(i + "/8", { exact: true }).waitFor();
+    }
+    await page.getByText("2/4", { exact: true }).waitFor();
+    await button(page, "啟動浮輪").tap();
+    await heading(page, "接應救援隊").waitFor();
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await button(page, "數光接力").tap();
+    await button(page, /放工具.*右岸/).tap();
+    await page.screenshot({ path: ".audit/screenshots/rescue-deploy.png", fullPage: true });
+    await button(page, "出發救援").tap();
+    await heading(page, "隊員安全回來了").waitFor();
+    let current = await save(page);
+    assert.deepEqual(current.rescue.badges, ["water", "lift"]);
+    assert.deepEqual(current.rescue.beacons, ["lift"]);
+    await button(page, "回救援路線").tap();
+    await heading(page, "迷霧回航線").waitFor();
+    await button(page, "選擇迷霧回航線").tap();
+    for (let i = 1; i <= 4; i++) {
+      await button(page, "加一份").tap();
+      await page.getByText(i + "/6", { exact: true }).waitFor();
+    }
+    await button(page, "啟動浮輪").tap();
+    await heading(page, "接應救援隊").waitFor();
+    await button(page, /放工具.*右岸/).tap();
+    await button(page, /站這裡.*中央環/).tap();
+    await button(page, "出發救援").tap();
+    await heading(page, "隊員安全回來了").waitFor();
+    await button(page, "回救援路線").tap();
+    await button(page, "回航潮閘水道").tap();
+    await page.getByText(/左閘需要 5\/8，右閘需要 3\/8/).waitFor();
+    current = await save(page);
+    assert.equal(current.rescue.active.revisit, true);
+    assert.deepEqual(current.rescue.badges, ["water", "lift", "ridge"]);
+  }, { width: 320, height: 740 });
 } finally {
   await browser.close();
   await writeFile(".audit/expedition-browser-results.json", JSON.stringify({ results, errors }, null, 2) + "\n");

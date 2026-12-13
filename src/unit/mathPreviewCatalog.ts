@@ -49,6 +49,21 @@ export const MATH_PREVIEWS = {
     title: "星庫小數刻度",
     description: "用十分位和百分位讀寫小數，再把小數點對齊算加減。",
   },
+  order: {
+    path: "/order-preview",
+    title: "星庫四則路線",
+    description: "把情境寫成併式，找出括號與乘除要先算的步驟。",
+  },
+  fractions: {
+    path: "/fractions-preview",
+    title: "星庫分數合成",
+    description: "把等份合成整體，換算帶分數並計算同分母加減。",
+  },
+  chart: {
+    path: "/chart-preview",
+    title: "星庫統計觀測",
+    description: "在長條圖和折線圖找出資料點，算出合計與變化。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;

@@ -1,10 +1,13 @@
 import { ANGLE_UNIT } from "./angleContent";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
+import { CHART_UNIT } from "./chartContent";
 import { DECIMAL_UNIT } from "./decimalContent";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DISTANCE_UNIT } from "./distanceContent";
+import { FRACTION_UNIT } from "./fractionUnitContent";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
+import { ORDER_UNIT } from "./orderContent";
 import { READING_UNIT } from "./readingContent";
 import { TRIANGLE_UNIT } from "./triangleContent";
 import type { MathPreviewMode } from "./mathPreviewCatalog";
@@ -52,6 +55,21 @@ const DECIMAL_STORAGE = {
   key: DECIMAL_KEY, backupKey: DECIMAL_KEY + "_last_good", unit: DECIMAL_UNIT,
 };
 
+const ORDER_KEY = "zhiguang_108_order_preview_v1";
+const ORDER_STORAGE = {
+  key: ORDER_KEY, backupKey: ORDER_KEY + "_last_good", unit: ORDER_UNIT,
+};
+
+const FRACTION_KEY = "zhiguang_108_fractions_preview_v1";
+const FRACTION_STORAGE = {
+  key: FRACTION_KEY, backupKey: FRACTION_KEY + "_last_good", unit: FRACTION_UNIT,
+};
+
+const CHART_KEY = "zhiguang_108_chart_preview_v1";
+const CHART_STORAGE = {
+  key: CHART_KEY, backupKey: CHART_KEY + "_last_good", unit: CHART_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
@@ -63,6 +81,9 @@ export const MATH_STORAGE = {
   distance: DISTANCE_STORAGE,
   triangle: TRIANGLE_STORAGE,
   decimal: DECIMAL_STORAGE,
+  order: ORDER_STORAGE,
+  fractions: FRACTION_STORAGE,
+  chart: CHART_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;

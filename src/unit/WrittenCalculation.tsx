@@ -2,10 +2,8 @@ import { useId, useState } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { parseDecimal } from "./decimalContent";
 import { divisionDraftParts } from "./divisionContent";
-import { parseNumeral } from "./numeralSession";
+import { parseNumeral, type WrittenOperation } from "./numeralSession";
 import "./writtenCalculation.css";
-
-export type WrittenOperation = "+" | "-" | "×" | "÷";
 
 const symbols = { "+": "＋", "-": "－", "×": "×", "÷": "÷" };
 const spoken = { "+": "加", "-": "減", "×": "乘以", "÷": "除以" };

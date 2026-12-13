@@ -429,7 +429,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／10 關").waitFor();
+    await trail.getByText("本機已完成 0／13 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -484,7 +484,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／10 關").waitFor();
+    await trail.getByText("本機已完成 1／13 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -734,6 +734,95 @@ try {
     const saved = await loadUnit(page, "zhiguang_108_decimal_preview_v1");
     assert.equal(saved.records[3].writtenCalculationShown, true);
     assert.equal(saved.records[4].writtenCalculationShown, undefined);
+  }, { width: 320, height: 844 });
+
+  await run("operation order guides the first step but leaves the two real-world expressions unaided", async page => {
+    await page.goto(normal + "/order-preview");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "星庫四則路線" }).count(), 0);
+    await page.goto(preview + "/order-preview");
+    await button(page, "開始練習").click();
+    await page.getByText("看第一步直式", { exact: true }).click();
+    const column = page.getByRole("region", { name: "直式算式" });
+    await column.locator(".stacked-written-first").filter({ hasText: "78" }).waitFor();
+    await button(page, "放大直式").click();
+    const maxWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.equal(await maxWidth(), true);
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await maxWidth(), true);
+    for (const value of ["90", "72", "8", "4", "68"]) {
+      await answerBox(page).waitFor();
+      if (value === "4" || value === "68") {
+        assert.equal(await page.getByText("看第一步直式", { exact: true }).count(), 0);
+      }
+      await submit(page, value);
+      await confirm(page);
+    }
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+  }, { width: 320, height: 844 });
+
+  await run("fraction fields preserve partial drafts, accept equivalent parts and keep the old demo slot isolated", async page => {
+    await page.goto(normal + "/fractions-preview");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "星庫分數合成" }).count(), 0);
+    await page.goto(preview + "/fractions-preview");
+    await button(page, "開始練習").click();
+    const board = page.getByRole("region", { name: "分數圖" });
+    await board.getByText("第 2 列取 3 份").waitFor();
+    await page.getByLabel("整數部分", { exact: true }).fill("1");
+    await page.getByLabel("分子", { exact: true }).fill("3");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("zhiguang_108_fractions_preview_v1"))?.draft === "1:3/");
+    await page.reload();
+    await button(page, "繼續練習").click();
+    assert.equal(await page.getByLabel("整數部分", { exact: true }).inputValue(), "1");
+    assert.equal(await page.getByLabel("分子", { exact: true }).inputValue(), "3");
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.getByLabel("分母", { exact: true }).fill("4");
+    await button(page, "送出答案").click();
+    await confirm(page);
+    for (const [whole, numerator, denominator] of [["", "7", "3"], ["", "5", "8"], ["1", "5", "6"], ["", "3", "5"]]) {
+      if (whole) await page.getByLabel("整數部分", { exact: true }).fill(whole);
+      if (denominator === "6" || denominator === "5") assert.equal(await board.count(), 0);
+      await page.getByLabel("分子", { exact: true }).fill(numerator);
+      await page.getByLabel("分母", { exact: true }).fill(denominator);
+      await button(page, "送出答案").click();
+      await confirm(page);
+    }
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+    const saved = await loadUnit(page, "zhiguang_108_fractions_preview_v1");
+    assert.equal(saved.records[4].firstAnswer.value, "6/10");
+    assert.equal(await page.evaluate(() => localStorage.getItem("zhiguang_108_khs_r1_save_v1")), null);
+  }, { width: 320, height: 844 });
+
+  await run("chart taps highlight bar and line data, with reflow and an equivalent keyboard-readable table", async page => {
+    await page.goto(normal + "/chart-preview");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "星庫統計觀測" }).count(), 0);
+    await page.goto(preview + "/chart-preview");
+    await button(page, "開始練習").click();
+    const bars = page.getByRole("region", { name: "週末展覽借閱紀錄" });
+    await bars.getByRole("button", { name: "自然", exact: true }).click();
+    assert.equal(await bars.getByRole("button", { name: "自然", exact: true }).getAttribute("aria-pressed"), "true");
+    await page.getByText("用資料表讀數", { exact: true }).click();
+    await bars.getByRole("row", { name: "自然 16", exact: true }).waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await submit(page, "16");
+    await confirm(page);
+    await submit(page, "8");
+    await confirm(page);
+    const line = page.getByRole("region", { name: "觀測站四次氣溫" });
+    await line.getByRole("button", { name: "十二時", exact: true }).press("Enter");
+    assert.equal(await line.getByRole("button", { name: "十二時", exact: true }).getAttribute("aria-pressed"), "true");
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    for (const value of ["10", "35", "20"]) {
+      await submit(page, value);
+      await confirm(page);
+    }
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

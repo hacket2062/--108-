@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones } from "lucide-react";
 import { AcademyPanorama, AcademyPortrait } from "../art/AcademyArt";
+import { CircuitBoard } from "./CircuitBoard";
 import { MathTrail } from "./MathTrail";
 import { PreviewCoverage } from "./PreviewCoverage";
 import { SubjectDock } from "./SubjectDock";
@@ -221,6 +222,7 @@ function Exercise({ exercise, subject }: { exercise: SubjectLesson; subject: Sub
           />
         )}
         {task && media.kind === "observations" && <ObservationTable data={media.table} />}
+        {task && media.kind === "circuit" && <CircuitBoard key={run} />}
         {!task && (
           <div className="space-y-3">
             <h2 ref={result} tabIndex={-1} className="text-xl font-bold">本次練習完成</h2>

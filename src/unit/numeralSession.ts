@@ -2,6 +2,7 @@ import { CONTENT_VERSION, QUESTIONS, UNIT_ID } from "./numeralContent";
 
 export const MAX_DRAFT_LENGTH = 128;
 export type HintLevel = 0 | 1 | 2 | 3;
+export type WrittenOperation = "+" | "-" | "×" | "÷";
 
 export interface UnitQuestion {
   id: string;

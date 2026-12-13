@@ -4,12 +4,16 @@ import { AcademyPortrait } from "../art/AcademyArt";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { ANGLE_UNIT } from "./angleContent";
 import { AngleBoard } from "./AngleControls";
+import { CHART_UNIT } from "./chartContent";
+import { ChartBoard } from "./ChartBoard";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DECIMAL_UNIT } from "./decimalContent";
 import { DISTANCE_UNIT } from "./distanceContent";
 import { DistanceBoard } from "./DistanceControls";
+import { FRACTION_UNIT } from "./fractionUnitContent";
+import { FractionEntry, FractionGuide, FractionResult } from "./FractionUnitControls";
 import { DivisionAnswer, DivisionFields } from "./DivisionControls";
-import { WrittenCalculation, type WrittenOperation } from "./WrittenCalculation";
+import { WrittenCalculation } from "./WrittenCalculation";
 import { ArithmeticAnswer, ArithmeticBoard } from "./ArithmeticControls";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./ComparisonControls";
@@ -17,13 +21,14 @@ import { ReadingAnswer, ReadingChoices, ReadingPrompt } from "./ReadingControls"
 import { TRIANGLE_UNIT, triangleAnswerLabel } from "./triangleContent";
 import { TriangleBoard, TriangleChoices } from "./TriangleControls";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
+import { ORDER_UNIT } from "./orderContent";
 import { MultiplicationAnswer, MultiplicationBoard } from "./MultiplicationControls";
 import { MATH_PREVIEWS, type MathPreviewMode } from "./mathPreviewCatalog";
 import { playCorrectSound, playHintSound, playTapSound, playVictorySound } from "../utils/sound";
 import { StarArchiveScene } from "./StarArchiveScene";
 import {
   applyUnitAction, MAX_DRAFT_LENGTH, normalizeDigits, startUnit, summarize,
-  type UnitAction, type UnitDefinition, type UnitSave,
+  type UnitAction, type UnitDefinition, type UnitSave, type WrittenOperation,
 } from "./numeralSession";
 import { MATH_STORAGE, persistUnit, readUnit, type LoadedUnit } from "./numeralStorage";
 
@@ -100,8 +105,32 @@ const exercises = {
     retry: "再試一次。確認十分位和百分位，做加減時記得對齊小數點。",
     download: "zhiguang-decimal-preview.json",
   },
+  order: {
+    practiceLabel: "併式引導練習",
+    intro: "讀題意與併式，確認先算哪一步，再找出最後答案。",
+    invalid: numeralInputMessage,
+    retry: "再試一次。先算括號裡，有乘除時要在加減前處理。",
+    download: "zhiguang-order-preview.json",
+    note: "每題填最後算出的結果。",
+  },
+  fractions: {
+    practiceLabel: "等份圖引導練習",
+    intro: "看分數圖把等份合成整體，再練習帶分數和同分母加減。",
+    invalid: "請填完整分數，分母大於 0。帶分數另填整數部分和小於 1 的分數部分。",
+    retry: "再試一次。先看一個整體分成幾份，再數用了幾份。",
+    download: "zhiguang-fractions-preview.json",
+    note: "每個欄位只填數字。",
+  },
+  chart: {
+    practiceLabel: "讀圖引導練習",
+    intro: "依照長條圖與折線圖的刻度讀值。點標籤可凸顯資料，也可用資料表閱讀。",
+    invalid: numeralInputMessage,
+    retry: "再試一次。先找對項目或時間，再數刻度間距。",
+    download: "zhiguang-chart-preview.json",
+    note: "每題只填數字。",
+  },
 } satisfies Record<MathPreviewMode, {
-  practiceLabel: string; intro: string; invalid: string; retry: string; download: string;
+  practiceLabel: string; intro: string; invalid: string; retry: string; download: string; note?: string;
 }>;
 
 const primary = "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#152b47] disabled:opacity-60";
@@ -312,13 +341,16 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const distance = mode === "distance" ? DISTANCE_UNIT.questions[index] : undefined;
   const triangle = mode === "triangle" ? TRIANGLE_UNIT.questions[index] : undefined;
   const decimal = mode === "decimal" ? DECIMAL_UNIT.questions[index] : undefined;
+  const order = mode === "order" ? ORDER_UNIT.questions[index] : undefined;
+  const fractions = mode === "fractions" ? FRACTION_UNIT.questions[index] : undefined;
+  const chart = mode === "chart" ? CHART_UNIT.questions[index] : undefined;
   const decimalCalculation = decimal?.calculation;
   const decimalOperands = decimalCalculation?.hundredths;
   const writtenOperands = decimalOperands
     ? [decimalOperands[0] / 100, decimalOperands[1] / 100] as const
     : calculation?.operands ?? multiplication?.factors ?? division?.operands;
   const showTriangle = triangle?.phase === "practice";
-  const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide || showTriangle || decimal?.places);
+  const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide || showTriangle || decimal?.places || fractions?.guide || chart);
   const writtenOperation: WrittenOperation = decimalCalculation?.operation ?? calculation?.operation ?? (division ? "÷" : "×");
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
@@ -375,7 +407,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 {mode === "angle" ? "練習量出 0° 到 180° 的角。"
                   : mode === "distance" ? "每題都用公尺作答。"
                   : mode === "triangle" ? "依照題目給的邊長分組。"
-                  : mode === "decimal" ? "小數最多寫到百分位。" : "範圍是 0 到 99,999,999。"}
+                  : mode === "decimal" ? "小數最多寫到百分位。"
+                  : "note" in exercise ? exercise.note : "範圍是 0 到 99,999,999。"}
                 進度存在這個瀏覽器。
               </p>
               <button className={primary} disabled={busy} onClick={() => begin()}>
@@ -424,6 +457,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 )}
                 {mode === "distance" && <a className={secondary} href={MATH_PREVIEWS.triangle.path}>挑戰三角旗分類</a>}
                 {mode === "triangle" && <a className={secondary} href={MATH_PREVIEWS.decimal.path}>挑戰小數刻度</a>}
+                {mode === "decimal" && <a className={secondary} href={MATH_PREVIEWS.order.path}>挑戰四則路線</a>}
+                {mode === "order" && <a className={secondary} href={MATH_PREVIEWS.fractions.path}>挑戰分數合成</a>}
+                {mode === "fractions" && <a className={secondary} href={MATH_PREVIEWS.chart.path}>挑戰統計觀測</a>}
               </div>
             </div>
           ) : question && record && save ? (
@@ -433,6 +469,19 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 {record.repeated ? " · 複習題" : ""}
               </p>
               <h2 ref={heading} tabIndex={-1} className="text-lg font-bold leading-relaxed">{question.prompt}</h2>
+
+              {order && (
+                <div className="space-y-2 rounded-xl border border-[#b9c8d7] bg-[#f6f9fd] p-3">
+                  <p className="font-math text-lg font-bold">{order.expression}</p>
+                  {order.phase === "practice" && save.phase === "answer" && (
+                    <details key={question.id}>
+                      <summary className="min-h-11 cursor-pointer py-2 font-semibold">看第一步直式</summary>
+                      <p className="pb-2 text-sm">{order.first.reason}</p>
+                      <WrittenCalculation operation={order.first.operation} operands={order.first.operands} draft="" />
+                    </details>
+                  )}
+                </div>
+              )}
 
               {pair && save.phase === "answer" && <ComparisonPrompt pair={pair} showPlaceValues={question.phase === "practice"} />}
 
@@ -452,6 +501,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     : distance ? <p className="font-bold">正確距離 <span className="font-math">{Number(distance.answer).toLocaleString("zh-TW")} 公尺</span></p>
                     : triangle ? <p className="font-bold">{triangleAnswerLabel(triangle.answer)}</p>
                     : decimal ? <p className="font-bold">正確答案 <span className="font-math">{decimal.answer}{decimalCalculation && " 公尺"}</span></p>
+                    : fractions ? <FractionResult value={fractions.answer} />
+                    : chart ? <p className="font-bold">正確答案 <span className="font-math">{chart.answer} {chart.chart.unit}</span></p>
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -470,6 +521,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     {angle && <AngleBoard key={question.id} question={angle} />}
                     {distance?.guide && <DistanceBoard key={question.id} guide={distance.guide} />}
                     {showTriangle && <TriangleBoard sides={triangle.sides} />}
+                    {fractions?.guide && <FractionGuide {...fractions.guide} />}
+                    {chart && <ChartBoard key={question.id} chart={chart.chart} />}
                     {decimal?.places && (
                       <section aria-label="小數位值表" className="rounded-xl border border-[#b9c8d7] bg-[#f6f9fd] p-3">
                         <p className="mb-2 font-bold">小數位值表</p>
@@ -508,7 +561,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                       {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
                         : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} />
                          : division ? <DivisionFields draft={draft} disabled={busy} onChange={changeDraft} />
-                         : triangle ? <TriangleChoices value={draft} disabled={busy} onChange={changeDraft} /> : (
+                         : triangle ? <TriangleChoices value={draft} disabled={busy} onChange={changeDraft} />
+                         : fractions ? <FractionEntry mixed={fractions.format === "mixed"} value={draft} disabled={busy} onChange={changeDraft} /> : (
                         <>
                           <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
                            <input id="numeral-answer" type="text" inputMode={decimal ? "decimal" : "numeric"} autoComplete="off"

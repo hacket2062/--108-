@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Compass, LockKeyhole, PackageOpen, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Compass, LockKeyhole, PackageOpen, Star, Waves } from "lucide-react";
 import { campaign, equipment } from "./campaign";
 import { freshQuest, isStageVisible, lensCount, owns, QUEST_BACKUP, QUEST_KEY, questReducer,
   rank, readQuest, writeQuest, type QuestEvent, type QuestSave } from "./progress";
 import { QuestBackdrop, QuestPortrait } from "./QuestArt";
 import { QuestStage } from "./QuestStage";
+import { RescueMission } from "./RescueMission";
+import { initialRescue } from "./rescue";
 import "./expedition.css";
 
-type Screen = "map" | "collection" | "stage";
+type Screen = "map" | "collection" | "stage" | "rescue";
 type StorageState = ReturnType<typeof readQuest>;
 const zoneArt = ["wand", "mantle", "guardian", "chest"] as const;
 
@@ -45,7 +47,9 @@ function Collection({ save, busy, send }: { save: QuestSave; busy: boolean; send
   </section>;
 }
 
-function ExpeditionMap({ save, enter, busy }: { save: QuestSave; enter: (stage: number) => void; busy: boolean }) {
+function ExpeditionMap({ save, enter, busy, openRescue }: {
+  save: QuestSave; enter: (stage: number) => void; busy: boolean; openRescue: () => void;
+}) {
   const current = save.active && save.active.phase !== "victory" ? save.active.stage : null;
   const suggested = current ?? Math.min(save.cleared, campaign.length - 1);
   return <>
@@ -60,6 +64,14 @@ function ExpeditionMap({ save, enter, busy }: { save: QuestSave; enter: (stage: 
       </div>
       <QuestPortrait art="explorer" className="quest-cover-actor" />
     </section>
+    <button type="button" className="quest-zone rescue-entry" onClick={openRescue}>
+      <QuestPortrait art="guardian" className="quest-zone-art" />
+      <span className="quest-zone-copy">
+        <strong>{save.rescue?.active ? "接續潮環救援" : "前往潮環救援"}</strong>
+        <span>選擇水道或升降台。校準分數能源，再部署工具接應隊伍。</span>
+      </span>
+      <ArrowRight size={21} className="quest-route-arrow" aria-hidden="true" />
+    </button>
     <section className="quest-map" aria-labelledby="quest-route-title">
       <div className="quest-map-heading">
         <h2 id="quest-route-title">遠征路線</h2>
@@ -89,7 +101,8 @@ function ExpeditionMap({ save, enter, busy }: { save: QuestSave; enter: (stage: 
 export default function FractionExpedition() {
   const [initial] = useState(startingState);
   const [save, setSave] = useState(initial.save);
-  const [screen, setScreen] = useState<Screen>(initial.save.active ? "stage" : "map");
+  const [screen, setScreen] = useState<Screen>(() => new URLSearchParams(location.search).get("mission") === "rescue" ||
+    (!initial.save.active && initial.save.rescue?.active) ? "rescue" : initial.save.active ? "stage" : "map");
   const [issue, setIssue] = useState(initial.issue);
   const [busy, setBusy] = useState(false);
   const store = useRef<StorageState>(initial);
@@ -113,6 +126,10 @@ export default function FractionExpedition() {
 
   function show(next: Screen) {
     setScreen(next);
+    const url = new URL(location.href);
+    if (next === "rescue") url.searchParams.set("mission", "rescue");
+    else url.searchParams.delete("mission");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
     top.current?.scrollIntoView({ block: "start" });
   }
 
@@ -127,7 +144,11 @@ export default function FractionExpedition() {
         store.current = writeQuest(localStorage, store.current.raw, next);
         setSave(next);
         if (event.type === "start") show("stage");
-        if (event.type === "next") top.current?.scrollIntoView({ block: "start" });
+        if (event.type === "next" || event.type === "rescue-start" || event.type === "rescue-return" ||
+          (event.type === "rescue-power" && next.rescue?.active?.phase === "deploy") ||
+          (event.type === "rescue-deploy" && next.rescue?.active?.phase === "review")) {
+          top.current?.scrollIntoView({ block: "start" });
+        }
       };
       if (navigator.locks) await navigator.locks.request(QUEST_KEY, transact);
       else transact();
@@ -172,6 +193,9 @@ export default function FractionExpedition() {
           <button type="button" aria-current={screen === "map" ? "page" : undefined} onClick={() => show("map")}>
             <Compass size={18} aria-hidden="true" /> 地圖
           </button>
+          <button type="button" aria-current={screen === "rescue" ? "page" : undefined} onClick={() => show("rescue")}>
+            <Waves size={18} aria-hidden="true" /> 救援
+          </button>
           <button type="button" aria-current={screen === "collection" ? "page" : undefined} onClick={() => show("collection")}>
             <PackageOpen size={18} aria-hidden="true" /> 收藏
           </button>
@@ -186,8 +210,10 @@ export default function FractionExpedition() {
         </div>
       </section> : screen === "collection" ? <Collection save={save} busy={busy} send={send} />
         : screen === "stage" && save.active ? <QuestStage save={save} busy={busy} send={send} back={() => show("map")} />
-        : <ExpeditionMap save={save} enter={enter} busy={busy} />}
-      <footer className="quest-footer">本機試玩 · 康軒四上分數候選內容待審</footer>
+        : screen === "rescue" ? <RescueMission state={save.rescue ?? initialRescue} worn={save.worn}
+          busy={busy} send={send} back={() => show("map")} />
+        : <ExpeditionMap save={save} enter={enter} busy={busy} openRescue={() => show("rescue")} />}
+      <footer className="quest-footer">{screen === "rescue" ? "本機試玩 · 分數操作與等量觀察待審" : "本機試玩 · 康軒四上分數候選內容待審"}</footer>
     </main>
   </div>;
 }

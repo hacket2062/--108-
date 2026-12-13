@@ -3,6 +3,7 @@ import test from "node:test";
 import { campaign } from "./campaign";
 import { freshQuest, isQuestSave, isStageVisible, lensCount, owns, QUEST_BACKUP, QUEST_KEY,
   questReducer, rank, readQuest, writeQuest, type QuestSave } from "./progress";
+import { assess, energyReady, initialRescue, rescueZone, routeOpen } from "./rescue";
 
 function finish(save: QuestSave, stage: number) {
   let next = questReducer(save, { type: "start", stage });
@@ -83,4 +84,42 @@ test("verified quest writes preserve prior data, reject stale tabs and leave unr
   entries.set(QUEST_KEY, '{"version":99}');
   assert.throws(() => writeQuest(storage, second.raw, second.save));
   assert.equal(entries.get(QUEST_KEY), '{"version":99}');
+});
+
+test("rescue unlocks routes through fraction energy and tactical protection, and preserves legacy saves", () => {
+  assert.ok(isQuestSave(freshQuest));
+  assert.equal(routeOpen(initialRescue, "ridge"), false);
+  let save = questReducer(freshQuest, { type: "rescue-start", route: "water" });
+  assert.equal(questReducer(save, { type: "rescue-start", route: "lift" }), save);
+  save = questReducer(save, { type: "rescue-power" });
+  assert.equal(save.rescue?.active?.phase, "energy");
+  for (let i = 0; i < 3; i++) save = questReducer(save, { type: "rescue-energy", shift: 1 });
+  save = questReducer(save, { type: "rescue-power" });
+  assert.equal(save.rescue?.active?.phase, "deploy");
+  assert.deepEqual(assess(save.rescue!.active!, []), { team: false, platform: false, beacon: false });
+  save = questReducer(save, { type: "rescue-target", lane: 1 });
+  save = questReducer(save, { type: "rescue-deploy" });
+  assert.equal(save.rescue?.active?.phase, "deploy");
+  save = questReducer(save, { type: "rescue-lane", lane: 0 });
+  save = questReducer(save, { type: "rescue-deploy" });
+  assert.deepEqual(save.rescue?.badges, ["water"]);
+  assert.ok(isQuestSave(save));
+
+  save = questReducer(save, { type: "rescue-return" });
+  save = questReducer(save, { type: "rescue-start", route: "lift" });
+  for (let i = 0; i < 4; i++) save = questReducer(save, { type: "rescue-energy", shift: 1 });
+  assert.equal(energyReady(save.rescue!.active!), true);
+  save = questReducer(save, { type: "rescue-power" });
+  save = questReducer(save, { type: "rescue-tool", tool: "spirit" });
+  save = questReducer(save, { type: "rescue-target", lane: 2 });
+  save = questReducer(save, { type: "rescue-deploy" });
+  assert.deepEqual(save.rescue?.beacons, ["lift"]);
+  assert.equal(routeOpen(save.rescue!, "ridge"), true);
+  assert.ok(isQuestSave(save));
+
+  save = questReducer(save, { type: "rescue-return" });
+  save = questReducer(save, { type: "rescue-start", route: "water" });
+  assert.equal(save.rescue?.active?.revisit, true);
+  assert.deepEqual(rescueZone(save.rescue!.active!).hazards, [1, 0]);
+  assert.equal(isQuestSave({ ...save, rescue: { ...save.rescue!, beacons: ["ridge"] } }), false);
 });

@@ -1,4 +1,5 @@
 import { campaign, equipment, type Aid, type Encounter, type Item } from "./campaign";
+import { initialRescue, isRescueState, rescueLoadout, rescueReducer, type RescueEvent, type RescueState } from "./rescue";
 
 export const QUEST_KEY = "zhiguang_108_fraction_expedition_v1";
 export const QUEST_BACKUP = QUEST_KEY + "_last_good";
@@ -24,6 +25,7 @@ export interface QuestSave {
   worn: Equipped[];
   lensesUsed: number;
   active: Run | null;
+  rescue?: RescueState;
 }
 
 export type QuestEvent =
@@ -32,7 +34,8 @@ export type QuestEvent =
   | { type: "aid"; aid: Aid }
   | { type: "equip"; item: Equipped }
   | { type: "cast" }
-  | { type: "next" };
+  | { type: "next" }
+  | RescueEvent;
 
 export const freshQuest: QuestSave = { version: 1, cleared: 0, worn: [], lensesUsed: 0, active: null };
 
@@ -74,6 +77,13 @@ export function aidAvailable(save: QuestSave, aid: Aid) {
 }
 
 export function questReducer(save: QuestSave, event: QuestEvent): QuestSave {
+  if (event.type === "rescue-start" || event.type === "rescue-energy" || event.type === "rescue-power" ||
+    event.type === "rescue-lane" || event.type === "rescue-target" || event.type === "rescue-tool" ||
+    event.type === "rescue-deploy" || event.type === "rescue-return") {
+    const before = save.rescue ?? initialRescue;
+    const rescue = rescueReducer(before, event, rescueLoadout(before, save.worn));
+    return rescue === before ? save : { ...save, rescue };
+  }
   if (event.type === "start") {
     if (!Number.isInteger(event.stage) || !isStageVisible(save, event.stage) || event.stage > save.cleared) return save;
     return { ...save, active: firstRun(event.stage) };
@@ -81,6 +91,10 @@ export function questReducer(save: QuestSave, event: QuestEvent): QuestSave {
   if (event.type === "equip") {
     if (!toggleItems.includes(event.item) || !owns(save, event.item)) return save;
     const worn = save.worn.includes(event.item) ? save.worn.filter(item => item !== event.item) : [...save.worn, event.item];
+    const rescue = save.rescue;
+    if (rescue?.active?.phase === "deploy" && rescue.active.tool === event.item && !rescueLoadout(rescue, worn).includes(event.item)) {
+      return { ...save, worn, rescue: { ...rescue, active: { ...rescue.active, tool: "shield", tries: 0 } } };
+    }
     return { ...save, worn };
   }
   const run = save.active;
@@ -124,6 +138,7 @@ export function isQuestSave(value: unknown): value is QuestSave {
   if (!record(value) || value.version !== 1 || !bounded(value.cleared, campaign.length) ||
     !bounded(value.lensesUsed, value.cleared < rewards.lens ? 0 : MAX_LENSES) || !Array.isArray(value.worn)) return false;
   const { cleared, worn, active } = value;
+  if (value.rescue !== undefined && !isRescueState(value.rescue)) return false;
   if (new Set(worn).size !== worn.length ||
     worn.some(item => !toggleItems.includes(item) || cleared < rewards[item])) return false;
   if (active === null) return true;

@@ -19,6 +19,8 @@ npm run dev:unit
 
 開啟 [學園試玩室](http://127.0.0.1:4176/unit-lab)。本機預覽首頁 http://127.0.0.1:4176/ 也可點「進入四上學園試玩室」。試玩室標題下顯示這版的練習組數。數學各關分別保存在同一瀏覽器的同一網站來源。[大數比較玩法](docs/math-comparison-preview.md) [讀數玩法](docs/math-reading-preview.md)國語、英語和自然保留本機完成狀態，首答和逐字稿使用情況在當次結算顯示。英語播放取決於裝置的本機英語語音，也可使用逐字稿。孩子使用前請由成人先閱覽內容。
 
+遊戲以手機為主要介面，支援直式與橫式。整數四則練習可放大直式算式。[手機與直式規格](docs/mobile-math.md)
+
 遊戲免付費、免登入，程式不會上傳孩子的答案。
 
 ## 驗證
@@ -42,6 +44,7 @@ npm run preview:unit
 npm run test:browser
 npm run test:browser:unit
 npm run test:browser:lab
+npm run test:browser:mobile
 ~~~
 
 可用 `BASE_URL`、`UNIT_PREVIEW_ORIGIN` 指定測試網址，`CHROME_PATH` 指定已安裝 Chrome。測試使用獨立瀏覽器環境及模擬存檔；結果與畫面寫入 `.audit`。現階段以本機現有依賴驗證，正式發布還需鎖定依賴與乾淨建置。[發布準備](docs/release-readiness.md)

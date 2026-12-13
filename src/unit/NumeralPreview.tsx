@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
+import { DIVISION_UNIT } from "./divisionContent";
+import { DivisionAnswer, DivisionFields } from "./DivisionControls";
+import { WrittenCalculation, type WrittenOperation } from "./WrittenCalculation";
 import { ArithmeticAnswer, ArithmeticBoard } from "./ArithmeticControls";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./ComparisonControls";
@@ -54,12 +57,19 @@ const exercises = {
     retry: "再試一次。先算個位和十位各自的積，再把它們相加。",
     download: "zhiguang-multiplication-preview.json",
   },
+  division: {
+    practiceLabel: "直式除法練習",
+    intro: "先練習整除、有餘數和商的零佔位，再用兩個生活情境算商和餘數。",
+    invalid: "請分別輸入商和餘數。剛好分完時，餘數填 0。",
+    retry: "再試一次。用除數乘以商，再加上餘數，看看能不能得到原來的數。",
+    download: "zhiguang-division-preview.json",
+  },
 } satisfies Record<MathPreviewMode, {
   practiceLabel: string; intro: string; invalid: string; retry: string; download: string;
 }>;
 
-const primary = "rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#152b47] disabled:opacity-60";
-const secondary = "rounded-xl border border-[#d4c5a2] bg-white px-4 py-2 font-bold text-[#1e3a5f] hover:bg-[#f4f8fd] disabled:opacity-60";
+const primary = "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#152b47] disabled:opacity-60";
+const secondary = "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#d4c5a2] bg-white px-4 py-2 font-bold text-[#1e3a5f] hover:bg-[#f4f8fd] disabled:opacity-60";
 
 function PlaceValueBoard({ draft }: { draft: string }) {
   const digits = normalizeDigits(draft);
@@ -261,13 +271,18 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const pair = mode === "comparison" ? COMPARISON_UNIT.questions[index]?.pair : undefined;
   const calculation = mode === "arithmetic" ? ARITHMETIC_UNIT.questions[index] : undefined;
   const multiplication = mode === "multiplication" ? MULTIPLICATION_UNIT.questions[index] : undefined;
+  const division = mode === "division" ? DIVISION_UNIT.questions[index] : undefined;
+  const writtenOperands = calculation?.operands ?? multiplication?.factors ?? division?.operands;
+  const writtenOperation: WrittenOperation = calculation?.operation ?? (division ? "÷" : "×");
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
   const practiceCount = unit.questions.filter(item => item.phase === "practice").length;
+  const writtenCount = save?.records.filter(item => item.reviewConfirmed && item.writtenCalculationShown).length ?? 0;
 
   return (
-    <main className="academy-canvas min-h-dvh px-3 py-5 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-2xl space-y-4">
+    <main className={"academy-canvas min-h-dvh px-3 py-5 sm:px-6 sm:py-10"
+      + (entered && save?.phase === "answer" && writtenOperands ? " calculation-screen" : "")}>
+      <div className="calculation-shell mx-auto flex max-w-2xl flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <a href="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-[#1e3a5f]">
             <ChevronLeft aria-hidden="true" size={18} /> 回學園
@@ -289,10 +304,10 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
             {issue ? "未保存" : saving ? "保存中…" : save ? "已保存" : ""}
           </div>
         </header>
-        <section className="space-y-5 rounded-2xl border-2 border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6">
+        <section className="calculation-card flex flex-col gap-5 rounded-2xl border-2 border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
             <BookOpen aria-hidden="true" className="mt-1 shrink-0 text-[#1e3a5f]" />
-            <div className="min-w-0">
+            <div className="calculation-title-copy min-w-0">
               <h1 className="text-2xl font-black leading-tight">{MATH_PREVIEWS[mode].title}</h1>
               <p className="mt-1 text-sm text-[#65512c]">內部預覽 · 教材待審</p>
             </div>
@@ -322,6 +337,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               <dl className="space-y-2 rounded-xl border border-[#d4dfec] bg-[#f4f8fd] p-4">
                 <div><dt className="inline">{practiceLabel} </dt><dd className="inline font-bold">{result.practice}／{practiceCount} 題</dd></div>
                 <div><dt className="inline">新題無輔助首答正確 </dt><dd className="inline font-bold">{result.independent}／{unit.questions.length - practiceCount} 題</dd></div>
+                {writtenCount > 0 && (
+                  <div><dt className="inline">用直式輔助後完成 </dt><dd className="inline font-bold">{writtenCount} 題</dd></div>
+                )}
                 <div><dt className="inline">提示後完成 </dt><dd className="inline font-bold">{result.hinted} 題</dd></div>
                 <div><dt className="inline">看示範後完成 </dt><dd className="inline font-bold">{result.demonstrated} 題</dd></div>
                 <div><dt className="inline">答錯後完成 </dt><dd className="inline font-bold">{result.retried} 題</dd></div>
@@ -343,10 +361,13 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 {mode === "arithmetic" && (
                   <a className={secondary} href={MATH_PREVIEWS.multiplication.path}>挑戰整數乘法</a>
                 )}
+                {mode === "multiplication" && (
+                  <a className={secondary} href={MATH_PREVIEWS.division.path}>挑戰整數除法</a>
+                )}
               </div>
             </div>
           ) : question && record && save ? (
-            <div className="space-y-4">
+            <div className="calculation-task flex flex-col gap-4">
               <p className="font-semibold text-[#37526d]">
                 {question.phase === "practice" ? practiceLabel : "生活情境"} · 第 {index + 1}／{unit.questions.length} 題
                 {record.repeated ? " · 複習題" : ""}
@@ -366,6 +387,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     : mode === "reading" ? <ReadingAnswer index={index} />
                     : calculation ? <ArithmeticAnswer question={calculation} />
                     : multiplication ? <MultiplicationAnswer factors={multiplication.factors} answer={multiplication.answer} />
+                    : division ? <DivisionAnswer operands={division.operands} answer={division.answer} />
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -380,34 +402,57 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               ) : (
                 <>
                   {mode === "writing" && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
-                  {calculation && question.phase === "practice" && <ArithmeticBoard question={calculation} draft={draft} />}
-                  {multiplication && question.phase === "practice" && <MultiplicationBoard factors={multiplication.factors} />}
-                  <form className="space-y-3" noValidate onSubmit={submit}>
-                    {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
-                      : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} /> : (
-                      <>
-                        <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
-                        <input id="numeral-answer" type="text" inputMode="numeric" autoComplete="off"
-                          spellCheck={false} maxLength={MAX_DRAFT_LENGTH} value={draft}
-                          aria-describedby="numeral-format numeral-feedback" disabled={busy}
-                          className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
-                          onChange={event => changeDraft(event.target.value)} />
-                        <p id="numeral-format" className="text-sm text-[#37526d]">直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</p>
-                      </>
+                  <div className={writtenOperands ? "calculation-workspace" : undefined}>
+                    {writtenOperands && (
+                      <div className="min-w-0 space-y-2">
+                        {question.phase === "practice" || record.writtenCalculationShown ? (
+                          <WrittenCalculation key={question.id} operation={writtenOperation} operands={writtenOperands}
+                            draft={draft} focusZoom={record.writtenCalculationShown} />
+                        ) : (
+                          <button type="button" className={secondary} disabled={busy}
+                            onClick={() => perform(update({ type: "show-calculation" }))}>
+                            顯示直式（輔助）
+                          </button>
+                        )}
+                        {question.phase === "practice" && (calculation || multiplication) && (
+                          <details className="rounded-xl border border-[#e6dfce] bg-[#fffdf7] px-3">
+                            <summary className="min-h-11 cursor-pointer py-2 font-bold">位值輔助</summary>
+                            <div className="pb-3">
+                              {calculation && <ArithmeticBoard question={calculation} draft={draft} />}
+                              {multiplication && <MultiplicationBoard factors={multiplication.factors} />}
+                            </div>
+                          </details>
+                        )}
+                      </div>
                     )}
-                    <p id="numeral-feedback" aria-live="polite" className="text-[#874215]">{feedback}</p>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="submit" disabled={busy} className={primary}>送出答案</button>
-                      <button type="button" disabled={busy || record.hintLevel === 3} className={secondary}
-                        onClick={() => perform(
-                          update({ type: "hint" }),
-                          () => playHintSound(!soundEnabled),
-                        )}>
-                        <Lightbulb aria-hidden="true" className="mr-1 inline" size={17} />
-                        {record.hintLevel === 0 ? "看提示" : record.hintLevel === 2 ? "看示範" : record.hintLevel === 3 ? "已顯示示範" : "下一個提示"}
-                      </button>
-                    </div>
-                  </form>
+                    <form className="min-w-0 space-y-3" noValidate onSubmit={submit}>
+                      {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
+                        : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} />
+                        : division ? <DivisionFields draft={draft} disabled={busy} onChange={changeDraft} /> : (
+                        <>
+                          <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
+                          <input id="numeral-answer" type="text" inputMode="numeric" autoComplete="off"
+                            spellCheck={false} maxLength={MAX_DRAFT_LENGTH} value={draft}
+                            aria-describedby="numeral-format numeral-feedback" disabled={busy}
+                            className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
+                            onChange={event => changeDraft(event.target.value)} />
+                          <p id="numeral-format" className="text-sm text-[#37526d]">直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</p>
+                        </>
+                      )}
+                      <p id="numeral-feedback" aria-live="polite" className={feedback ? "text-[#874215]" : "sr-only"}>{feedback}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="submit" disabled={busy} className={primary}>送出答案</button>
+                        <button type="button" disabled={busy || record.hintLevel === 3} className={secondary}
+                          onClick={() => perform(
+                            update({ type: "hint" }),
+                            () => playHintSound(!soundEnabled),
+                          )}>
+                          <Lightbulb aria-hidden="true" className="mr-1 inline" size={17} />
+                          {record.hintLevel === 0 ? "看提示" : record.hintLevel === 2 ? "看示範" : record.hintLevel === 3 ? "已顯示示範" : "下一個提示"}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                   {record.hintLevel > 0 && (
                     <div role="status" className="rounded-xl bg-amber-50 p-3 text-[#654513]">
                       <span className="font-bold">{record.hintLevel === 3 ? "示範 " : "提示 "}</span>

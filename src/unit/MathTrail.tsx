@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeftRight, Calculator, ChevronRight, Hash, WholeWord, X } from "lucide-react";
+import { ArrowLeftRight, Calculator, ChevronRight, Divide, Hash, WholeWord, X } from "lucide-react";
 import { MATH_PREVIEWS, MATH_PREVIEW_ORDER } from "./mathPreviewCatalog";
 import { MATH_STORAGE, readUnit } from "./numeralStorage";
 
-const icons = { writing: Hash, comparison: ArrowLeftRight, reading: WholeWord, arithmetic: Calculator, multiplication: X };
+const icons = { writing: Hash, comparison: ArrowLeftRight, reading: WholeWord, arithmetic: Calculator, multiplication: X, division: Divide };
 
 function readProgress() {
   return MATH_PREVIEW_ORDER.map(mode => {

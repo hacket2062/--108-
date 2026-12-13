@@ -17,6 +17,7 @@ export interface UnitDefinition {
   unitId: string;
   contentVersion: number;
   questions: readonly UnitQuestion[];
+  writtenCalculation?: boolean;
   parseAnswer(value: string, index: number): string | null;
 }
 
@@ -25,6 +26,7 @@ interface QuestionRecord {
   revision: number;
   repeated: boolean;
   supportExposed: boolean;
+  writtenCalculationShown?: true;
   hintLevel: HintLevel;
   firstAnswer: { value: string; correct: boolean } | null;
   wrongAttempts: number;
@@ -111,7 +113,7 @@ export function startUnit(previous: UnitSave | null, runId: string, unit = WRITI
 
 export type UnitAction =
   | { type: "draft"; value: string }
-  | { type: "submit" | "hint" | "confirm" };
+  | { type: "submit" | "hint" | "confirm" | "show-calculation" };
 
 export function applyUnitAction(save: UnitSave, action: UnitAction, unit = WRITING_UNIT): UnitSave {
   if (save.unitId !== unit.unitId || save.contentVersion !== unit.contentVersion) return save;
@@ -130,6 +132,11 @@ export function applyUnitAction(save: UnitSave, action: UnitAction, unit = WRITI
 
   const records = [...save.records];
   const record = records[index];
+  if (action.type === "show-calculation") {
+    if (!unit.writtenCalculation || unit.questions[index].phase !== "transfer" || record.writtenCalculationShown) return save;
+    records[index] = { ...record, supportExposed: true, writtenCalculationShown: true };
+    return { ...save, records };
+  }
   if (action.type === "hint") {
     const hintLevel = Math.min(3, record.hintLevel + 1) as HintLevel;
     if (hintLevel === record.hintLevel) return save;
@@ -189,8 +196,11 @@ export function isUnitSave(value: unknown, unit = WRITING_UNIT): value is UnitSa
     const visited = index <= current;
     const confirmed = index < current;
     const correct = confirmed || (index === current && value.phase === "review");
+    const writtenCalculationShown = r.writtenCalculationShown === true;
+    if (r.writtenCalculationShown !== undefined &&
+      (!writtenCalculationShown || !unit.writtenCalculation || !visited || q.phase !== "transfer")) return false;
     if (r.reviewConfirmed !== confirmed || r.correct !== correct ||
-      r.supportExposed !== (visited && (q.phase === "practice" || r.hintLevel !== 0)) ||
+      r.supportExposed !== (visited && (q.phase === "practice" || r.hintLevel !== 0 || writtenCalculationShown)) ||
       (visited && !seen.has(q.id)) || (!visited && (r.repeated || r.hintLevel !== 0))) return false;
     if (r.firstAnswer === null) return !correct && r.wrongAttempts === 0;
     return visited && object(r.firstAnswer) && typeof r.firstAnswer.value === "string" &&

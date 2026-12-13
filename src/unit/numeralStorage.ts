@@ -1,5 +1,6 @@
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
+import { DIVISION_UNIT } from "./divisionContent";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { READING_UNIT } from "./readingContent";
 import type { MathPreviewMode } from "./mathPreviewCatalog";
@@ -22,12 +23,18 @@ export const MULTIPLICATION_STORAGE = {
   key: MULTIPLICATION_KEY, backupKey: MULTIPLICATION_KEY + "_last_good", unit: MULTIPLICATION_UNIT,
 };
 
+const DIVISION_KEY = "zhiguang_108_divide_preview_v1";
+export const DIVISION_STORAGE = {
+  key: DIVISION_KEY, backupKey: DIVISION_KEY + "_last_good", unit: DIVISION_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
   reading: READING_STORAGE,
   arithmetic: ARITHMETIC_STORAGE,
   multiplication: MULTIPLICATION_STORAGE,
+  division: DIVISION_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;

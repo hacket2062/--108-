@@ -72,6 +72,18 @@ export const MATH_PREVIEWS = {
     path: "/build-chart-preview", title: "星庫長條圖工作桌",
     description: "依資料表把長條畫到對應刻度，記得保留數量為零的項目。",
   },
+  congruence: {
+    path: "/congruence-preview", title: "星庫三角拼片疊合",
+    description: "轉動、移動兩塊三角拼片，比較對應頂點及邊能不能完全疊合。",
+  },
+  decimalCompare: {
+    path: "/decimal-compare-preview", title: "星庫小數比長短",
+    description: "對齊小數點，比較到十分位和百分位。",
+  },
+  fractionCompare: {
+    path: "/fraction-compare-preview", title: "星庫分數比大小",
+    description: "用相同大小的分數單位比較，練習帶分數和假分數。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;

@@ -429,7 +429,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／15 關").waitFor();
+    await trail.getByText("本機已完成 0／18 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -484,7 +484,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／15 關").waitFor();
+    await trail.getByText("本機已完成 1／18 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -876,6 +876,57 @@ try {
     await make(["甲組", "乙組", "丙組", "丁組"], [3, 1, 4, 2]);
     assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
     assert.equal((await loadUnit(page, slot)).records[1].firstAnswer.value, "15:0:10");
+  }, { width: 320, height: 844 });
+
+  await run("triangle overlay rotates and translates without rescaling, and removes the guide in transfer", async page => {
+    await page.goto(preview + "/congruence-preview");
+    await button(page, "開始練習").click();
+    const board = page.getByRole("region", { name: "三角拼片疊合" });
+    await button(page, "試著疊合").press("Enter");
+    await board.getByText("對齊後，三個頂點和三條邊都在同一位置。").waitFor();
+    assert.match(await board.locator("polygon").last().getAttribute("transform"), /scale\(1\)/);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const answer = async label => {
+      await radioChoice(page, label).check();
+      await button(page, "送出答案").click();
+      await confirm(page);
+    };
+    await answer("全等，可以完全疊合");
+    await button(page, "試著疊合").click();
+    await board.getByText("對齊後，乙的另外兩個頂點沒有貼到甲的頂點。").waitFor();
+    assert.match(await board.locator("polygon").last().getAttribute("transform"), /scale\(0\.75\)/);
+    await answer("有大小不同的地方");
+    assert.equal(await board.count(), 0);
+    await answer("全等，可以完全疊合");
+    await answer("有大小不同的地方");
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+  }, { width: 320, height: 844 });
+
+  await run("decimal and fraction comparison preserve equality and use accessible guided representations", async page => {
+    const cases = [
+      ["/decimal-compare-preview", "把小數點對齊", ["甲大於乙", "甲等於乙", "甲小於乙", "甲大於乙"]],
+      ["/fraction-compare-preview", "甲的等份圖", ["甲小於乙", "甲等於乙", "甲大於乙", "甲小於乙"]],
+    ];
+    for (const [path, label, answers] of cases) {
+      await page.goto(preview + path);
+      await button(page, "開始練習").click();
+      const guide = page.getByText(label, { exact: true });
+      await guide.waitFor();
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      for (const [index, answer] of answers.entries()) {
+        const option = radioChoice(page, answer);
+        await option.waitFor();
+        if (index > 1) assert.equal(await guide.count(), 0);
+        await option.check();
+        await button(page, "送出答案").click();
+        await confirm(page);
+      }
+      assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+    }
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

@@ -8,6 +8,8 @@ import { CHART_UNIT } from "./chartContent";
 import { ChartBoard } from "./ChartBoard";
 import { BUILD_CHART_UNIT } from "./buildChartContent";
 import { BuildChartFields, BuildChartSource } from "./BuildChartControls";
+import { CONGRUENCE_ANSWERS, CONGRUENCE_UNIT } from "./congruenceContent";
+import { CongruenceBoard, CongruenceChoices } from "./CongruenceControls";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DECIMAL_UNIT } from "./decimalContent";
 import { DISTANCE_UNIT } from "./distanceContent";
@@ -26,6 +28,8 @@ import { ANGLE_TYPES, TRIANGLE_ANGLES_UNIT } from "./triangleAnglesContent";
 import { TriangleAngleChoices, TriangleAnglesBoard } from "./TriangleAnglesControls";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { ORDER_UNIT } from "./orderContent";
+import { DECIMAL_COMPARE_UNIT, FRACTION_COMPARE_UNIT } from "./quantityComparisonContent";
+import { quantityLabel, QuantityComparisonBoard } from "./QuantityComparisonBoard";
 import { MultiplicationAnswer, MultiplicationBoard } from "./MultiplicationControls";
 import { MATH_PREVIEWS, type MathPreviewMode } from "./mathPreviewCatalog";
 import { playCorrectSound, playHintSound, playTapSound, playVictorySound } from "../utils/sound";
@@ -148,6 +152,30 @@ const exercises = {
     retry: "再試一次。把每條高度和同名項目的數量對照。",
     download: "zhiguang-build-chart-preview.json",
     note: "資料表保留在同一題。",
+  },
+  congruence: {
+    practiceLabel: "疊合圖引導練習",
+    intro: "把兩塊拼片移到一起，檢查對應的頂點和邊能不能完全疊合。",
+    invalid: "請先選一個疊合結果。",
+    retry: "再試一次。請看每一個頂點和每一條對應邊。",
+    download: "zhiguang-congruence-preview.json",
+    note: "移動與旋轉不改變拼片大小。",
+  },
+  decimalCompare: {
+    practiceLabel: "小數比較引導練習",
+    intro: "比較用公尺記錄的小數。把小數點對齊，從相同的位值比較。",
+    invalid: "請先選一個大小關係。",
+    retry: "再試一次。找出哪一位最先不同。",
+    download: "zhiguang-decimal-compare-preview.json",
+    note: "先比較左邊的位值。",
+  },
+  fractionCompare: {
+    practiceLabel: "等份比較引導練習",
+    intro: "練習用同樣大小的一份數出兩組數量，還有帶分數與假分數的比較。",
+    invalid: "請先選一個大小關係。",
+    retry: "再試一次。先把兩個數都用同樣大小的分數單位表示。",
+    download: "zhiguang-fraction-compare-preview.json",
+    note: "每題已提供用來比較的兩個量。",
   },
 } satisfies Record<MathPreviewMode, {
   practiceLabel: string; intro: string; invalid: string; retry: string; download: string; note?: string;
@@ -366,6 +394,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const chart = mode === "chart" ? CHART_UNIT.questions[index] : undefined;
   const triangleAngles = mode === "triangleAngles" ? TRIANGLE_ANGLES_UNIT.questions[index] : undefined;
   const buildChart = mode === "buildChart" ? BUILD_CHART_UNIT.questions[index] : undefined;
+  const congruence = mode === "congruence" ? CONGRUENCE_UNIT.questions[index] : undefined;
+  const quantityComparison = mode === "decimalCompare" ? DECIMAL_COMPARE_UNIT.questions[index]
+    : mode === "fractionCompare" ? FRACTION_COMPARE_UNIT.questions[index] : undefined;
   const decimalCalculation = decimal?.calculation;
   const decimalOperands = decimalCalculation?.hundredths;
   const writtenOperands = decimalOperands
@@ -373,8 +404,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
     : calculation?.operands ?? multiplication?.factors ?? division?.operands;
   const showTriangle = triangle?.phase === "practice";
   const showAngleTriangle = triangleAngles?.phase === "practice";
+  const showCongruence = congruence?.phase === "practice";
   const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide || showTriangle || showAngleTriangle
-    || decimal?.places || fractions?.guide || chart || buildChart);
+    || decimal?.places || fractions?.guide || chart || buildChart || showCongruence);
   const writtenOperation: WrittenOperation = decimalCalculation?.operation ?? calculation?.operation ?? (division ? "÷" : "×");
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
@@ -481,10 +513,13 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 )}
                 {mode === "distance" && <a className={secondary} href={MATH_PREVIEWS.triangle.path}>挑戰三角旗分類</a>}
                 {mode === "triangle" && <a className={secondary} href={MATH_PREVIEWS.triangleAngles.path}>依角度分三角旗</a>}
-                {mode === "triangleAngles" && <a className={secondary} href={MATH_PREVIEWS.decimal.path}>挑戰小數刻度</a>}
-                {mode === "decimal" && <a className={secondary} href={MATH_PREVIEWS.order.path}>挑戰四則路線</a>}
+                {mode === "triangleAngles" && <a className={secondary} href={MATH_PREVIEWS.congruence.path}>挑戰三角拼片疊合</a>}
+                {mode === "congruence" && <a className={secondary} href={MATH_PREVIEWS.decimal.path}>挑戰小數刻度</a>}
+                {mode === "decimal" && <a className={secondary} href={MATH_PREVIEWS.decimalCompare.path}>挑戰小數大小比較</a>}
+                {mode === "decimalCompare" && <a className={secondary} href={MATH_PREVIEWS.order.path}>挑戰四則路線</a>}
                 {mode === "order" && <a className={secondary} href={MATH_PREVIEWS.fractions.path}>挑戰分數合成</a>}
-                {mode === "fractions" && <a className={secondary} href={MATH_PREVIEWS.chart.path}>挑戰統計觀測</a>}
+                {mode === "fractions" && <a className={secondary} href={MATH_PREVIEWS.fractionCompare.path}>挑戰分數大小比較</a>}
+                {mode === "fractionCompare" && <a className={secondary} href={MATH_PREVIEWS.chart.path}>挑戰統計觀測</a>}
                 {mode === "chart" && <a className={secondary} href={MATH_PREVIEWS.buildChart.path}>自己製作長條圖</a>}
               </div>
             </div>
@@ -510,6 +545,10 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               )}
 
               {pair && save.phase === "answer" && <ComparisonPrompt pair={pair} showPlaceValues={question.phase === "practice"} />}
+              {quantityComparison && save.phase === "answer" && (
+                <QuantityComparisonBoard pair={quantityComparison.pair}
+                  guide={question.phase === "practice" ? mode === "decimalCompare" ? "decimal" : "fraction" : null} />
+              )}
 
               {mode === "reading" && (
                 <ReadingPrompt answer={question.answer} showPlaceValues={question.phase === "practice" && save.phase === "answer"} />
@@ -531,6 +570,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     : chart ? <p className="font-bold">正確答案 <span className="font-math">{chart.answer} {chart.chart.unit}</span></p>
                     : triangleAngles ? <p className="font-bold">{ANGLE_TYPES[triangleAngles.answer]}</p>
                     : buildChart ? <ChartBoard key={question.id} chart={{ ...buildChart.chart, title: "完成的長條圖" }} upperBound={buildChart.upperBound} />
+                    : congruence ? <p className="font-bold">{CONGRUENCE_ANSWERS[congruence.answer]}</p>
+                    : quantityComparison ? <ComparisonAnswer answer={question.answer}
+                        pair={[quantityLabel(quantityComparison.pair[0]), quantityLabel(quantityComparison.pair[1])]} />
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -550,6 +592,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     {distance?.guide && <DistanceBoard key={question.id} guide={distance.guide} />}
                     {showTriangle && <TriangleBoard sides={triangle.sides} />}
                     {showAngleTriangle && <TriangleAnglesBoard angles={triangleAngles.angles} />}
+                    {showCongruence && <CongruenceBoard key={question.id} pieceScale={congruence.pieceScale} />}
                     {fractions?.guide && <FractionGuide {...fractions.guide} />}
                     {chart && <ChartBoard key={question.id} chart={chart.chart} />}
                     {buildChart && <BuildChartSource chart={buildChart.chart} />}
@@ -588,11 +631,12 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                       </div>
                     )}
                     <form className="min-w-0 space-y-3" noValidate onSubmit={submit}>
-                      {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
+                       {pair || quantityComparison ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
                         : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} />
                          : division ? <DivisionFields draft={draft} disabled={busy} onChange={changeDraft} />
                          : triangle ? <TriangleChoices value={draft} disabled={busy} onChange={changeDraft} />
                          : triangleAngles ? <TriangleAngleChoices value={draft} disabled={busy} onChange={changeDraft} />
+                         : congruence ? <CongruenceChoices value={draft} disabled={busy} onChange={changeDraft} />
                          : buildChart ? <BuildChartFields key={question.id} chart={buildChart.chart} upperBound={buildChart.upperBound}
                              draft={draft} disabled={busy} onChange={changeDraft} />
                          : fractions ? <FractionEntry mixed={fractions.format === "mixed"} value={draft} disabled={busy} onChange={changeDraft} /> : (

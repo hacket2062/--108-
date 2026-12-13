@@ -87,7 +87,7 @@ try {
     }
     await page.goto(preview + route + "?subject=unknown");
     await heading(page, "學園試玩室").waitFor();
-    assert.equal(await page.getByRole("link").count(), 57);
+    assert.equal(await page.getByRole("link").count(), 62);
     await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
   }, { width: 1280, height: 900 });
 
@@ -593,7 +593,36 @@ try {
     await page.getByText("首次作答正確 1／2 步。").waitFor();
   });
 
-  await run("all thirty-seven subject exercises reflow at 320 pixels and up to 200% text size", async page => {
+  await run("aquatic animal movement links the specific observation to a limited concluding claim", async page => {
+    await openExercise(page, "science&lesson=aquatic-animal-motion", "找出水中移動的線索");
+    const observations = page.getByRole("table", { name: "池邊移動觀察（示意資料）" });
+    await observations.getByRole("row", { name: "鴨 水面 腳趾間的蹼張開，腳掌向後划", exact: true }).waitFor();
+    await answer(page, "腳趾間的蹼張開，腳掌向後划。");
+    await button(page, "下一步").click();
+    await answer(page, "所有在水裡的動物都在水面活動。");
+    await page.getByText(/分別找鯽魚和鴨/).waitFor();
+    await answer(page, "這兩種動物以不同部位在水域移動。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 1／2 步。").waitFor();
+  });
+
+  await run("ideal battery models switch their diagram and voltage without disturbing quiz progress", async page => {
+    await openExercise(page, "science&lesson=battery-arrangements", "比較兩種電池排列");
+    const model = page.getByRole("region", { name: "兩顆電池的模擬" });
+    await model.getByText("一條路線，模擬讀值 3.0 V。", { exact: true }).waitFor();
+    await answer(page, "兩顆電池串聯。");
+    await button(page, "下一步").click();
+    await button(page, "看電池並聯").press("Enter");
+    await model.getByText("兩條支路，模擬讀值 1.5 V。", { exact: true }).waitFor();
+    assert.equal(await button(page, "看電池並聯").getAttribute("aria-pressed"), "true");
+    await button(page, "看電池串聯").click();
+    await model.getByText("一條路線，模擬讀值 3.0 V。", { exact: true }).waitFor();
+    await answer(page, "從 3.0 V 變成 1.5 V。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 2／2 步。").waitFor();
+  });
+
+  await run("all thirty-nine subject exercises reflow at 320 pixels and up to 200% text size", async page => {
     for (const [id, title] of [
       ["reading", "故事線索"], ["listening", "聽指令找位置"], ["science", "找出公平的比較"],
       ["reading&lesson=sequence", "故事的先後順序"], ["listening&lesson=sequence", "先做什麼，再做什麼"],
@@ -627,6 +656,8 @@ try {
       ["science&lesson=conductor-samples", "比較哪些材料能導電"],
       ["science&lesson=lamp-layouts", "移開一盞燈會怎樣"],
       ["science&lesson=mirror-reflection", "找出光點改變的原因"],
+      ["science&lesson=aquatic-animal-motion", "找出水中移動的線索"],
+      ["science&lesson=battery-arrangements", "比較兩種電池排列"],
     ]) {
       await openExercise(page, id, title);
       await page.evaluate(() => document.documentElement.classList.add("font-scale-lg"));

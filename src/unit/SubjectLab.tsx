@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones, Hash } from "lucide-react";
+import { ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones, Hash } from "lucide-react";
 import { listeningSentence, plantObservations, readingSentences, readingTitle, subjects, type SubjectId } from "./subjectLabContent";
 
 const icons = { reading: BookOpen, listening: Headphones, science: FlaskConical };
+const mathPreviews = [
+  { href: "/unit-preview", title: "星庫寫數練習", description: "用位值盤練習，再挑戰生活情境。", Icon: Hash },
+  { href: "/compare-preview", title: "星庫大數比較", description: "比較位數和各位數字，選出兩個大數的大小關係。", Icon: ArrowLeftRight },
+];
 const primary = "min-h-12 rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#294d79]";
 const secondary = "inline-flex min-h-12 items-center rounded-xl border border-[#9fb3c7] bg-white px-4 py-2 font-semibold text-[#1e3a5f] hover:bg-[#eef5fc]";
 const card = "rounded-2xl border border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6";
@@ -265,15 +269,17 @@ function LabMenu() {
             </a>
           );
         })}
-        <a href="/unit-preview" className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
-          <Hash aria-hidden="true" className="size-6 shrink-0 text-[#1e3a5f]" />
-          <div>
-            <p className="text-sm font-semibold text-[#65512c]">數學</p>
-            <h2 className="mt-1 text-lg font-bold">星庫寫數練習</h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#37526d]">用位值盤練習，再挑戰生活情境。</p>
-          </div>
-          <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
-        </a>
+        {mathPreviews.map(({ href, title, description, Icon }) => (
+          <a key={href} href={href} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
+            <Icon aria-hidden="true" className="size-6 shrink-0 text-[#1e3a5f]" />
+            <div>
+              <p className="text-sm font-semibold text-[#65512c]">數學</p>
+              <h2 className="mt-1 text-lg font-bold">{title}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-[#37526d]">{description}</p>
+            </div>
+            <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
+          </a>
+        ))}
       </div>
     </section>
   );

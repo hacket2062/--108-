@@ -1,13 +1,19 @@
-import { isUnitSave, type UnitSave } from "./numeralSession";
+import { COMPARISON_UNIT } from "./comparisonContent";
+import { isUnitSave, WRITING_UNIT, type UnitDefinition, type UnitSave } from "./numeralSession";
 
 export const UNIT_SAVE_KEY = "zhiguang_108_unit_preview_v1";
 export const UNIT_BACKUP_KEY = UNIT_SAVE_KEY + "_last_good";
 
+export type UnitStorageScope = { key: string; backupKey: string; unit: UnitDefinition };
+export const WRITING_STORAGE = { key: UNIT_SAVE_KEY, backupKey: UNIT_BACKUP_KEY, unit: WRITING_UNIT };
+const COMPARISON_KEY = "zhiguang_108_compare_preview_v1";
+export const COMPARISON_STORAGE = { key: COMPARISON_KEY, backupKey: COMPARISON_KEY + "_last_good", unit: COMPARISON_UNIT };
+
 type StoragePort = Pick<Storage, "getItem" | "setItem">;
 export type LoadedUnit = { raw: string | null; save: UnitSave | null };
 
-export function readUnit(storage: StoragePort): LoadedUnit {
-  const raw = storage.getItem(UNIT_SAVE_KEY);
+export function readUnit(storage: StoragePort, scope: UnitStorageScope = WRITING_STORAGE): LoadedUnit {
+  const raw = storage.getItem(scope.key);
   if (raw === null) return { raw, save: null };
   let save: unknown;
   try {
@@ -15,26 +21,28 @@ export function readUnit(storage: StoragePort): LoadedUnit {
   } catch {
     throw new Error("這份進度無法讀取。可先匯出檔案。");
   }
-  if (!isUnitSave(save)) throw new Error("這份進度的版本或內容無法辨識。可先匯出檔案。");
+  if (!isUnitSave(save, scope.unit)) throw new Error("這份進度的版本或內容無法辨識。可先匯出檔案。");
   return { raw, save };
 }
 
-export function persistUnit(storage: StoragePort, expectedRaw: string | null, save: UnitSave): LoadedUnit {
-  if (!isUnitSave(save)) throw new Error("進度資料有誤，請重新開啟練習。");
-  const previous = readUnit(storage);
+export function persistUnit(
+  storage: StoragePort, expectedRaw: string | null, save: UnitSave, scope: UnitStorageScope = WRITING_STORAGE,
+): LoadedUnit {
+  if (!isUnitSave(save, scope.unit)) throw new Error("進度資料有誤，請重新開啟練習。");
+  const previous = readUnit(storage, scope);
   if (previous.raw !== expectedRaw) {
     throw new Error("另一個分頁已更新進度。請重新載入。");
   }
   const raw = JSON.stringify(save);
   if (raw === previous.raw) return previous;
   if (previous.raw !== null) {
-    storage.setItem(UNIT_BACKUP_KEY, previous.raw);
-    if (storage.getItem(UNIT_BACKUP_KEY) !== previous.raw) {
+    storage.setItem(scope.backupKey, previous.raw);
+    if (storage.getItem(scope.backupKey) !== previous.raw) {
       throw new Error("備份未能驗證，可先匯出進度。");
     }
   }
-  storage.setItem(UNIT_SAVE_KEY, raw);
-  if (storage.getItem(UNIT_SAVE_KEY) !== raw) {
+  storage.setItem(scope.key, raw);
+  if (storage.getItem(scope.key) !== raw) {
     throw new Error("讀回的進度與寫入內容不同，可先匯出進度。");
   }
   return { raw, save };

@@ -7,6 +7,9 @@ import { DIVISION_UNIT, divisionDraft } from "./divisionContent";
 import { DISTANCE_UNIT } from "./distanceContent";
 import { DECIMAL_UNIT, parseDecimal } from "./decimalContent";
 import { TRIANGLE_UNIT } from "./triangleContent";
+import { ORDER_UNIT } from "./orderContent";
+import { FRACTION_UNIT } from "./fractionUnitContent";
+import { CHART_UNIT } from "./chartContent";
 import { grade4UpperPreviewCoverage, CANDIDATE_PREVIEWS } from "./previewCoverageData";
 import { getPlayableOfficialUnits } from "../config/curriculum";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
@@ -430,10 +433,13 @@ test("preview coverage links only real grade-four upper drafts and never opens o
   assert.ok(units.every(unit => unit.id.includes("-g4-s1-")));
   const linked = units.filter(unit => unit.previews.length > 0);
   assert.deepEqual(linked.map(unit => unit.id).sort(), Object.keys(CANDIDATE_PREVIEWS).sort());
-  assert.equal(linked.length, 17);
+  assert.equal(linked.length, 27);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u05")?.previews.map(item => item.path), ["/distance-preview"]);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.map(item => item.path), ["/triangle-preview"]);
-  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-math-u08")?.previews.length, 0);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-chinese-r1")?.previews.length, 0);
+  for (const subject of ["math", "english", "science"]) {
+    assert.ok(units.filter(unit => unit.id.includes("-" + subject + "-")).every(unit => unit.previews.length > 0));
+  }
   assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u03")?.previews.length, 2);
   assert.equal(getPlayableOfficialUnits(1).length, 0);
 });
@@ -481,4 +487,43 @@ test("decimal canonical format, whole hundredths arithmetic and optional written
   }
   assert.equal(summarize(save, unit).independent, 1);
   assert.equal(save.records[3].writtenCalculationShown, true);
+});
+
+test("two-step order and chart answer keys derive from the original task values", () => {
+  const orderAnswers = [78 + 36 - 24, 96 / 4 * 3, 32 - 6 * 4, (42 - 18) / 6, 5 * (18 - 6) + 8];
+  assert.deepEqual(ORDER_UNIT.questions.map(q => Number(q.answer)), orderAnswers);
+  const [, lending, temperature, workshop, visitors] = CHART_UNIT.questions;
+  assert.deepEqual(CHART_UNIT.questions.map(q => Number(q.answer)), [
+    lending.chart.rows[1].value,
+    lending.chart.rows[1].value - lending.chart.rows[2].value,
+    temperature.chart.rows[2].value - temperature.chart.rows[0].value,
+    workshop.chart.rows[1].value + workshop.chart.rows[2].value,
+    visitors.chart.rows[2].value - visitors.chart.rows[3].value,
+  ]);
+  assert.notEqual(MATH_STORAGE.order.key, MATH_STORAGE.arithmetic.key);
+  assert.equal(CHART_UNIT.questions.filter(q => q.chart.kind === "line").length, 2);
+});
+
+test("fraction preview accepts equivalent forms within the specified notation and preserves canonical progress", () => {
+  const unit = FRACTION_UNIT;
+  const equivalents = ["１：６／８", "14/6", "10/16", "1:10/12", "3/5"];
+  assert.equal(unit.parseAnswer("7/4", 0), null);
+  assert.equal(unit.parseAnswer("0:3/4", 0), null);
+  assert.equal(unit.parseAnswer("1:7/4", 0), null);
+  assert.equal(unit.parseAnswer("1:3/0", 0), null);
+  assert.equal(unit.parseAnswer("1:2/4", 0), "1:2/4");
+  assert.equal(unit.parseAnswer("0/0", 1), null);
+  assert.equal(unit.parseAnswer("/6", 1), null);
+  let save = startUnit(null, "fraction", unit);
+  for (const [index, question] of unit.questions.entries()) {
+    assert.equal(unit.parseAnswer(equivalents[index], index), question.answer);
+    save = applyUnitAction(save, { type: "draft", value: equivalents[index] }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.equal(save.records[index].firstAnswer?.value, question.answer);
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(summarize(save, unit).independent, 2);
+  assert.notEqual(MATH_STORAGE.fractions.key, "zhiguang_108_khs_r1_save_v1");
 });

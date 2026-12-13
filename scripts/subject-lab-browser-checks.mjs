@@ -87,7 +87,7 @@ try {
     }
     await page.goto(preview + route + "?subject=unknown");
     await heading(page, "學園試玩室").waitFor();
-    assert.equal(await page.getByRole("link").count(), 34);
+    assert.equal(await page.getByRole("link").count(), 44);
     await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
   }, { width: 1280, height: 900 });
 
@@ -234,7 +234,7 @@ try {
     const chinese = page.getByRole("region", { name: "國語" });
     const card = chinese.getByRole("link", { name: /從上下文找詞義/ });
     await card.waitFor();
-    await chinese.getByText("本機已完成 0／6 組").waitFor();
+    await chinese.getByText("本機已完成 0／9 組").waitFor();
     const lesson = await page.context().newPage();
     await openExercise(lesson, "reading&lesson=context", "從上下文找詞義");
     await heading(lesson, "步道上的蹤跡").waitFor();
@@ -247,7 +247,7 @@ try {
     assert.equal(await lesson.evaluate(key => localStorage.getItem(key), key), null);
     await button(lesson, "看練習結果").click();
     await lesson.getByText("首次作答正確 1／2 步。").waitFor();
-    await chinese.getByText("本機已完成 1／6 組").waitFor();
+    await chinese.getByText("本機已完成 1／9 組").waitFor();
     await card.getByText("已完成", { exact: true }).waitFor();
     await page.reload();
     await card.getByText("已完成", { exact: true }).waitFor();
@@ -302,11 +302,12 @@ try {
   await run("coverage marks provisional links and lists gaps without making them playable", async page => {
     await page.goto(preview + route);
     await page.getByText("教材候選與預覽進度", { exact: true }).click();
-    await page.getByText("17／35 筆有對應草稿 · 正式開放 0 筆", { exact: true }).waitFor();
-    await page.getByText("數學 · 7／10 筆", { exact: true }).click();
-    const fourOperations = page.locator('[data-candidate-unit="khs-115-g4-s1-math-u08"]');
-    await fourOperations.getByText("尚待開發", { exact: true }).waitFor();
-    assert.equal(await fourOperations.getByRole("link").count(), 0);
+    await page.getByText("27／35 筆有對應草稿 · 正式開放 0 筆", { exact: true }).waitFor();
+    await page.getByText("國語 · 6／14 筆", { exact: true }).click();
+    const readingLadder = page.locator('[data-candidate-unit="khs-115-g4-s1-chinese-r1"]');
+    await readingLadder.getByText("尚待開發", { exact: true }).waitFor();
+    assert.equal(await readingLadder.getByRole("link").count(), 0);
+    await page.getByText("數學 · 10／10 筆", { exact: true }).click();
     await page.locator('[data-candidate-unit="khs-115-g4-s1-math-u05"]').getByRole("link").click();
     await heading(page, "星庫路線里程").waitFor();
   });
@@ -443,7 +444,83 @@ try {
     await page.getByText("首次作答正確 2／2 步。").waitFor();
   });
 
-  await run("all nineteen subject exercises reflow at 320 pixels and up to 200% text size", async page => {
+  await run("three reading tasks require textual evidence for character, senses, and choices", async page => {
+    for (const [id, title, passage, answers] of [
+      ["community-action", "從行動讀懂人物", "傍晚的修傘桌", [
+        "有壞傘等著修，架子上常缺傘。", "約師傅教大家，請學會的人再帶一人來。",
+        "阿元會找人合作，也安排讓大家找得到修傘服務的方法。",
+      ]],
+      ["through-another-sense", "跟著感官線索讀觀察", "展館裡的一條凸線", [
+        "用手沿著凸線摸。", "從大廳傳來的報時鐘聲。", "她先摸路線找方向，再用鐘聲確認位置。",
+      ]],
+      ["small-goal-adjustments", "讀出困難和調整", "山坡上的練習記號", [
+        "半坡太累，還沒到觀景台。", "把路程分段，按地點休息和做記號。", "先設定做得到的一小步，達成後再往下一步。",
+      ]],
+    ]) {
+      await openExercise(page, "reading&lesson=" + id, title);
+      await heading(page, passage).waitFor();
+      for (const [index, choice] of answers.entries()) {
+        await answer(page, choice);
+        await button(page, index === answers.length - 1 ? "看練習結果" : "下一步").click();
+      }
+      await page.getByText("首次作答正確 3／3 步。").waitFor();
+    }
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [
+      "zhiguang_108_lab_completion_v1:reading:community-action",
+      "zhiguang_108_lab_completion_v1:reading:small-goal-adjustments",
+      "zhiguang_108_lab_completion_v1:reading:through-another-sense",
+    ]);
+  });
+
+  await run("English warmup and two review exercises use new audio and keep completion separate", async page => {
+    await listeningVoices(page, "controlled");
+    for (const [id, title, sentence, answers] of [
+      ["get-ready-costumes", "聽道具數量和母音", "Cap. Cape. We have sixteen caps and eighteen capes.", ["16 頂", "18 件", "cape"]],
+      ["review-weather-time", "複習天氣和集合時間", "It's cloudy now. Let's meet at three twenty-five.", ["多雲", "三點二十五分"]],
+      ["review-classroom", "複習文具和物品位置", "Is this your pen, Mia? Yes, it is. The other pen is on the desk.", ["她說這支筆是她的。", "桌上"]],
+    ]) {
+      await openExercise(page, "listening&lesson=" + id, title);
+      await button(page, "播放英語指令").click();
+      await page.getByText("正在播放。", { exact: true }).waitFor();
+      assert.deepEqual(await page.evaluate(() => window.labSpoken), [[sentence, "en-US"]]);
+      await page.evaluate(() => window.labFinishSpeech());
+      await page.getByText("播放完畢，可再播放。", { exact: true }).waitFor();
+      for (const [index, choice] of answers.entries()) {
+        await answer(page, choice);
+        await button(page, index === answers.length - 1 ? "看練習結果" : "下一步").click();
+      }
+      await page.getByText("本次使用語音完成練習。").waitFor();
+    }
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [
+      "zhiguang_108_lab_completion_v1:listening:get-ready-costumes",
+      "zhiguang_108_lab_completion_v1:listening:review-classroom",
+      "zhiguang_108_lab_completion_v1:listening:review-weather-time",
+    ]);
+  });
+
+  await run("virtual lamp requires both connections in every switch and wire combination", async page => {
+    await openExercise(page, "science&lesson=complete-circuit", "讓學園燈泡亮起來");
+    const circuit = page.getByRole("region", { name: "燈泡電路模擬" });
+    const lampOff = () => circuit.getByText("燈泡不亮，電路有斷開的地方。", { exact: true }).waitFor();
+    await lampOff();
+    await button(page, "接上導線").click();
+    await lampOff();
+    await button(page, "閉合開關").click();
+    await circuit.getByText("燈泡亮了，形成通路。", { exact: true }).waitFor();
+    await answer(page, "閉合開關。");
+    await button(page, "下一步").click();
+    await circuit.getByText("燈泡亮了，形成通路。", { exact: true }).waitFor();
+    await button(page, "接上導線").press("Enter");
+    await lampOff();
+    await answer(page, "回路有一處斷開，燈泡就不能維持發亮。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 2／2 步。").waitFor();
+    await button(page, "再練一次").click();
+    assert.equal(await button(page, "閉合開關").getAttribute("aria-pressed"), "false");
+    assert.equal(await button(page, "接上導線").getAttribute("aria-pressed"), "false");
+  });
+
+  await run("all twenty-six subject exercises reflow at 320 pixels and up to 200% text size", async page => {
     for (const [id, title] of [
       ["reading", "故事線索"], ["listening", "聽指令找位置"], ["science", "找出公平的比較"],
       ["reading&lesson=sequence", "故事的先後順序"], ["listening&lesson=sequence", "先做什麼，再做什麼"],
@@ -459,6 +536,13 @@ try {
       ["listening&lesson=supply-locations", "聽位置找用品"],
       ["science&lesson=sound-vibration", "看見聲音的線索"],
       ["science&lesson=light-path", "讓光穿過三個孔"],
+      ["reading&lesson=community-action", "從行動讀懂人物"],
+      ["reading&lesson=through-another-sense", "跟著感官線索讀觀察"],
+      ["reading&lesson=small-goal-adjustments", "讀出困難和調整"],
+      ["listening&lesson=get-ready-costumes", "聽道具數量和母音"],
+      ["listening&lesson=review-weather-time", "複習天氣和集合時間"],
+      ["listening&lesson=review-classroom", "複習文具和物品位置"],
+      ["science&lesson=complete-circuit", "讓學園燈泡亮起來"],
     ]) {
       await openExercise(page, id, title);
       await page.evaluate(() => document.documentElement.classList.add("font-scale-lg"));

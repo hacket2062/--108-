@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { ArrowLeftRight, Calculator, ChevronRight, Divide, Hash, Route, Ruler, Triangle, WholeWord, X } from "lucide-react";
+import { ArrowLeftRight, BarChart3, Calculator, ChevronRight, Divide, Hash, PieChart, Route, Ruler, Triangle, WholeWord, X } from "lucide-react";
 import { MATH_PREVIEWS, MATH_PREVIEW_ORDER } from "./mathPreviewCatalog";
 import { MATH_STORAGE, readUnit } from "./numeralStorage";
 
 const icons = {
   writing: Hash, comparison: ArrowLeftRight, reading: WholeWord, arithmetic: Calculator,
   multiplication: X, angle: Ruler, division: Divide, distance: Route, triangle: Triangle, decimal: Calculator,
+  order: Calculator, fractions: PieChart, chart: BarChart3,
 };
 
 function readProgress() {

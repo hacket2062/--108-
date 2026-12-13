@@ -1,0 +1,60 @@
+.harbor-hero { min-height: clamp(10.5rem, 33vw, 20rem); }
+.harbor-hero .quest-backdrop { object-position: 61% 61%; }
+.harbor-hero::after { background: linear-gradient(75deg, #10182cee, #101b3699 38%, #10182c00 72%); }
+.harbor-hero .quest-stage-title { padding: clamp(0.85rem, 3vw, 2.4rem); }
+.harbor-hero p { margin-block-start: 0.3rem; }
+.harbor-entry { margin-block-start: 0.65rem; inline-size: 100%; }
+.harbor-portrait { display: grid; place-items: center; aspect-ratio: 1; flex: none; }
+.harbor-tiers, .harbor-mission { display: grid; gap: 0.7rem; margin-block-start: 0.75rem; }
+.harbor-fleet, .harbor-order, .harbor-actions, .harbor-result, .harbor-badges {
+  min-inline-size: 0; padding: clamp(0.6rem, 3vw, 1rem); border: 1px solid var(--line);
+  border-radius: 0.85rem; background: var(--panel);
+}
+.harbor-order, .harbor-actions, .harbor-result { display: grid; gap: 0.55rem; align-content: start; }
+.harbor-order h2 { color: var(--gold); }
+.harbor-fleet { background: linear-gradient(150deg, #213858, #111c31 76%); }
+.harbor-roster { display: flex; gap: 0.5rem; align-items: center; color: #aceef5; font-weight: 750; }
+.quest .harbor-empty { margin-block-start: 0.5rem; color: var(--muted); }
+.harbor-ships { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.6rem), 1fr)); gap: 0.4rem; margin: 0.65rem 0 0; padding: 0; list-style: none; }
+.harbor-ships li {
+  display: grid; justify-items: center; align-content: center; gap: 0.23rem; padding: 0.4rem 0.1rem;
+  min-block-size: 4.25rem; background: linear-gradient(165deg, #37566c, #172b45);
+  border: 1px solid #97bccb85; border-radius: 0.65rem; color: #ffe4b6; text-align: center;
+}
+.harbor-ships[data-launched="true"] li { animation: harbor-depart 650ms ease-out both; border-color: #97edcc; }
+.harbor-ships[data-launched="true"] li:nth-child(even) { animation-delay: 75ms; }
+@keyframes harbor-depart { from { opacity: 0.35; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+.harbor-ferry { inline-size: min(100%, 4.7rem); block-size: 3.15rem; object-fit: contain; filter: drop-shadow(0 0.15rem 0.2rem #0c1428); }
+.harbor-ships[data-launched="true"] img.harbor-ferry { animation: harbor-liftoff 650ms ease-in-out both; }
+@keyframes harbor-liftoff { 45% { transform: translate(0.3rem, -0.45rem) rotate(-6deg); } }
+.harbor-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.18rem; max-inline-size: 4rem; }
+.harbor-slots i { display: block; inline-size: 0.52rem; block-size: 0.52rem; border-radius: 50%; border: 1px solid #d0d8df9e; }
+.harbor-slots i[data-filled="true"] { background: #81e5c6; border-color: #baf1de; }
+.harbor-fleet-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: clamp(0.25rem, 2vw, 0.65rem); }
+.harbor-fleet-controls button { padding-inline: 0.3rem; }
+.harbor-fleet-controls output { color: var(--gold); font-size: clamp(1.2rem, 4vw, 1.65rem); font-weight: 850; text-align: center; min-inline-size: 3rem; }
+.harbor-action-row { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: end; }
+.harbor-feedback { color: #ffdfae; }
+.harbor-feedback:empty { display: none; }
+.harbor-guide, .harbor-explanation { color: #baf5e7; }
+.harbor-result { border-color: #91edc3a6; }
+.harbor-result h2 { color: #a9f1ce; }
+.harbor-result button { justify-self: end; }
+.harbor-calculation summary { padding-block: 0.55rem; cursor: pointer; color: var(--gold); min-block-size: 2.75rem; }
+.harbor-calculation summary:focus-visible { outline: 3px solid #9bf0fd; outline-offset: 2px; }
+.harbor-badges { margin-block-start: 0.75rem; }
+.harbor-badges ul { display: flex; flex-wrap: wrap; gap: 0.65rem; padding: 0; margin: 0.35rem 0 0; list-style: none; }
+.harbor-badges li { display: flex; align-items: center; gap: 0.35rem; }
+.harbor-badges .quest-portrait { inline-size: 2.7rem; border-radius: 0.55rem; background: #283c55; }
+@media (min-width: 47rem) {
+  .harbor-mission { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: start; }
+  .harbor-order { grid-column: 1 / -1; }
+  .harbor-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 25rem) {
+  .quest-nav { flex-wrap: wrap; }
+  .quest-nav button { flex: 1 1 max-content; white-space: nowrap; padding-inline: 0.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .harbor-ships[data-launched="true"] :is(li, img.harbor-ferry) { animation: none; }
+}

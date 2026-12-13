@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Compass, LockKeyhole, PackageOpen, Star, Waves } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Compass, LockKeyhole, PackageOpen, Ship, Star, Waves } from "lucide-react";
 import { campaign, equipment } from "./campaign";
 import { freshQuest, isStageVisible, lensCount, owns, QUEST_BACKUP, QUEST_KEY, questReducer,
   rank, readQuest, writeQuest, type QuestEvent, type QuestSave } from "./progress";
@@ -7,9 +7,11 @@ import { QuestBackdrop, QuestPortrait } from "./QuestArt";
 import { QuestStage } from "./QuestStage";
 import { RescueMission } from "./RescueMission";
 import { initialRescue } from "./rescue";
+import { CloudHarbor, HarborBadges, HarborFerry } from "./CloudHarbor";
+import { initialDispatch } from "./dispatch";
 import "./expedition.css";
 
-type Screen = "map" | "collection" | "stage" | "rescue";
+type Screen = "map" | "collection" | "stage" | "rescue" | "dispatch";
 type StorageState = ReturnType<typeof readQuest>;
 const zoneArt = ["wand", "mantle", "guardian", "chest"] as const;
 
@@ -44,11 +46,12 @@ function Collection({ save, busy, send }: { save: QuestSave; busy: boolean; send
         </article>;
       })}
     </div>
+    <HarborBadges state={save.dispatch ?? initialDispatch} />
   </section>;
 }
 
-function ExpeditionMap({ save, enter, busy, openRescue }: {
-  save: QuestSave; enter: (stage: number) => void; busy: boolean; openRescue: () => void;
+function ExpeditionMap({ save, enter, busy, openRescue, openHarbor }: {
+  save: QuestSave; enter: (stage: number) => void; busy: boolean; openRescue: () => void; openHarbor: () => void;
 }) {
   const current = save.active && save.active.phase !== "victory" ? save.active.stage : null;
   const suggested = current ?? Math.min(save.cleared, campaign.length - 1);
@@ -64,6 +67,14 @@ function ExpeditionMap({ save, enter, busy, openRescue }: {
       </div>
       <QuestPortrait art="explorer" className="quest-cover-actor" />
     </section>
+    <button type="button" className="quest-zone harbor-entry" onClick={openHarbor}>
+      <span className="quest-zone-art harbor-portrait" aria-hidden="true"><HarborFerry /></span>
+      <span className="quest-zone-copy">
+        <strong>{save.dispatch?.active ? "接續雲港接駁" : "前往雲港接駁"}</strong>
+        <span>調度飛艇、安排旅客和能源，取得雲港徽章。</span>
+      </span>
+      <ArrowRight size={21} className="quest-route-arrow" aria-hidden="true" />
+    </button>
     <button type="button" className="quest-zone rescue-entry" onClick={openRescue}>
       <QuestPortrait art="guardian" className="quest-zone-art" />
       <span className="quest-zone-copy">
@@ -101,8 +112,13 @@ function ExpeditionMap({ save, enter, busy, openRescue }: {
 export default function FractionExpedition() {
   const [initial] = useState(startingState);
   const [save, setSave] = useState(initial.save);
-  const [screen, setScreen] = useState<Screen>(() => new URLSearchParams(location.search).get("mission") === "rescue" ||
-    (!initial.save.active && initial.save.rescue?.active) ? "rescue" : initial.save.active ? "stage" : "map");
+  const [screen, setScreen] = useState<Screen>(() => {
+    const mission = new URLSearchParams(location.search).get("mission");
+    if (mission === "dispatch" || mission === "rescue") return mission;
+    if (initial.save.active) return "stage";
+    if (initial.save.dispatch?.active) return "dispatch";
+    return initial.save.rescue?.active ? "rescue" : "map";
+  });
   const [issue, setIssue] = useState(initial.issue);
   const [busy, setBusy] = useState(false);
   const store = useRef<StorageState>(initial);
@@ -127,7 +143,7 @@ export default function FractionExpedition() {
   function show(next: Screen) {
     setScreen(next);
     const url = new URL(location.href);
-    if (next === "rescue") url.searchParams.set("mission", "rescue");
+    if (next === "rescue" || next === "dispatch") url.searchParams.set("mission", next);
     else url.searchParams.delete("mission");
     if (url.href !== location.href) history.replaceState(history.state, "", url);
     top.current?.scrollIntoView({ block: "start" });
@@ -145,6 +161,7 @@ export default function FractionExpedition() {
         setSave(next);
         if (event.type === "start") show("stage");
         if (event.type === "next" || event.type === "rescue-start" || event.type === "rescue-return" ||
+          event.type === "dispatch-start" || event.type === "dispatch-return" ||
           (event.type === "rescue-power" && next.rescue?.active?.phase === "deploy") ||
           (event.type === "rescue-deploy" && next.rescue?.active?.phase === "review")) {
           top.current?.scrollIntoView({ block: "start" });
@@ -196,6 +213,9 @@ export default function FractionExpedition() {
           <button type="button" aria-current={screen === "rescue" ? "page" : undefined} onClick={() => show("rescue")}>
             <Waves size={18} aria-hidden="true" /> 救援
           </button>
+          <button type="button" aria-current={screen === "dispatch" ? "page" : undefined} onClick={() => show("dispatch")}>
+            <Ship size={18} aria-hidden="true" /> 雲港
+          </button>
           <button type="button" aria-current={screen === "collection" ? "page" : undefined} onClick={() => show("collection")}>
             <PackageOpen size={18} aria-hidden="true" /> 收藏
           </button>
@@ -212,8 +232,10 @@ export default function FractionExpedition() {
         : screen === "stage" && save.active ? <QuestStage save={save} busy={busy} send={send} back={() => show("map")} />
         : screen === "rescue" ? <RescueMission state={save.rescue ?? initialRescue} worn={save.worn}
           busy={busy} send={send} back={() => show("map")} />
-        : <ExpeditionMap save={save} enter={enter} busy={busy} openRescue={() => show("rescue")} />}
-      <footer className="quest-footer">{screen === "rescue" ? "本機試玩 · 分數操作與等量觀察待審" : "本機試玩 · 康軒四上分數候選內容待審"}</footer>
+        : screen === "dispatch" ? <CloudHarbor state={save.dispatch ?? initialDispatch} level={explorer.level} busy={busy} send={send} />
+        : <ExpeditionMap save={save} enter={enter} busy={busy} openRescue={() => show("rescue")} openHarbor={() => show("dispatch")} />}
+      <footer className="quest-footer">{screen === "dispatch" ? "本機試玩 · 四上除法候選內容待審" :
+        screen === "rescue" ? "本機試玩 · 分數操作與等量觀察待審" : "本機試玩 · 康軒四上分數候選內容待審"}</footer>
     </main>
   </div>;
 }

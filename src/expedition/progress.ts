@@ -1,5 +1,6 @@
 import { campaign, equipment, type Aid, type Encounter, type Item } from "./campaign";
 import { initialRescue, isRescueState, rescueLoadout, rescueReducer, type RescueEvent, type RescueState } from "./rescue";
+import { dispatchBadges, dispatchReducer, initialDispatch, isDispatchState, type DispatchEvent, type DispatchState } from "./dispatch";
 
 export const QUEST_KEY = "zhiguang_108_fraction_expedition_v1";
 export const QUEST_BACKUP = QUEST_KEY + "_last_good";
@@ -26,6 +27,7 @@ export interface QuestSave {
   lensesUsed: number;
   active: Run | null;
   rescue?: RescueState;
+  dispatch?: DispatchState;
 }
 
 export type QuestEvent =
@@ -35,12 +37,14 @@ export type QuestEvent =
   | { type: "equip"; item: Equipped }
   | { type: "cast" }
   | { type: "next" }
-  | RescueEvent;
+  | RescueEvent
+  | DispatchEvent;
 
 export const freshQuest: QuestSave = { version: 1, cleared: 0, worn: [], lensesUsed: 0, active: null };
 
 export function rank(save: QuestSave) {
-  return { level: 1 + save.cleared, experience: save.cleared * 30 };
+  const milestones = save.cleared + dispatchBadges(save.dispatch ?? initialDispatch).length;
+  return { level: 1 + milestones, experience: milestones * 30 };
 }
 
 export function lensCount(save: QuestSave) {
@@ -77,6 +81,12 @@ export function aidAvailable(save: QuestSave, aid: Aid) {
 }
 
 export function questReducer(save: QuestSave, event: QuestEvent): QuestSave {
+  if (event.type === "dispatch-start" || event.type === "dispatch-change" || event.type === "dispatch-hint" ||
+    event.type === "dispatch-launch" || event.type === "dispatch-return") {
+    const before = save.dispatch ?? initialDispatch;
+    const dispatch = dispatchReducer(before, event, rank(save).level);
+    return dispatch === before ? save : { ...save, dispatch };
+  }
   if (event.type === "rescue-start" || event.type === "rescue-energy" || event.type === "rescue-power" ||
     event.type === "rescue-lane" || event.type === "rescue-target" || event.type === "rescue-tool" ||
     event.type === "rescue-deploy" || event.type === "rescue-return") {
@@ -139,6 +149,7 @@ export function isQuestSave(value: unknown): value is QuestSave {
     !bounded(value.lensesUsed, value.cleared < rewards.lens ? 0 : MAX_LENSES) || !Array.isArray(value.worn)) return false;
   const { cleared, worn, active } = value;
   if (value.rescue !== undefined && !isRescueState(value.rescue)) return false;
+  if (value.dispatch !== undefined && !isDispatchState(value.dispatch)) return false;
   if (new Set(worn).size !== worn.length ||
     worn.some(item => !toggleItems.includes(item) || cleared < rewards[item])) return false;
   if (active === null) return true;

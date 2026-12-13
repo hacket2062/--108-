@@ -60,6 +60,22 @@ async function collection(page, ...items) {
   await button(page, "地圖").tap();
 }
 
+async function setFleet(page, count) {
+  let ships = (await save(page)).dispatch.active.ships;
+  while (ships !== count) {
+    const adding = ships < count;
+    await button(page, adding ? "加一艘" : "少一艘").tap();
+    ships += adding ? 1 : -1;
+    await page.locator(".harbor-fleet-controls output").getByText(`${ships} 艘`, { exact: true }).waitFor();
+  }
+}
+
+async function harborLaunch(page, count) {
+  await setFleet(page, count);
+  await button(page, "確認出航").tap();
+  await heading(page, "船隊出發！").waitFor();
+}
+
 try {
   await mkdir(".audit/screenshots", { recursive: true });
   await run("default build keeps the internal campaign closed and the local lab links to it", async page => {
@@ -248,6 +264,86 @@ try {
     assert.equal(current.rescue.active.revisit, true);
     assert.deepEqual(current.rescue.badges, ["water", "lift", "ridge"]);
   }, { width: 320, height: 740 });
+  await run("cloud harbor unlocks harder dispatches with first-attempt plans and awards collectible badges", async page => {
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("link", { name: "接下雲港接駁任務" }).tap();
+    await heading(page, "雲港接駁").waitFor();
+    assert.equal(await button(page, /雲港調度/).isDisabled(), true);
+    await page.locator(".cloud-harbor img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
+    await page.screenshot({ path: ".audit/screenshots/harbor-lobby.png", fullPage: true });
+    await button(page, /雲港見習/).tap();
+    await heading(page, "晨光站開航").waitFor();
+    await harborLaunch(page, 3);
+    await button(page, "回到碼頭").tap();
+    await button(page, /雲港見習/).tap();
+    await heading(page, "風鈴站接人").waitFor();
+    await harborLaunch(page, 4);
+    await button(page, "回到碼頭").tap();
+    await page.getByText("Lv. 2", { exact: true }).waitFor();
+    await button(page, /雲港調度/).tap();
+    await heading(page, "雲橋停駛").waitFor();
+    assert.equal(await page.locator(".harbor-slots").count(), 0);
+    await harborLaunch(page, 4);
+    await page.getByText("17 ÷ 5 = 3 餘 2", { exact: true }).waitFor();
+    await page.getByText("看除法直式", { exact: true }).tap();
+    await button(page, "放大直式").tap();
+    await page.locator('.written-equation[data-enlarged="true"]').waitFor();
+    await button(page, "回到碼頭").tap();
+    await button(page, /雲港調度/).tap();
+    await heading(page, "巡航隊出發").waitFor();
+    await harborLaunch(page, 4);
+    await page.getByText("裝滿 4 艘。剩下 3 顆，留在碼頭。", { exact: false }).waitFor();
+    await button(page, "回到碼頭").tap();
+    await page.getByText("Lv. 3", { exact: true }).waitFor();
+    await button(page, /雲航領隊/).tap();
+    await heading(page, "一趟接兩島").waitFor();
+    await harborLaunch(page, 4);
+    await button(page, "收藏").tap();
+    assert.equal(await page.getByRole("listitem").filter({ hasText: "雲港調度" }).count(), 1);
+    assert.deepEqual((await save(page)).dispatch.independent, ["morning", "windsong", "cloudbridge", "patrol", "islands"]);
+  });
+
+  await run("cloud harbor coaches failed plans, restores the fleet and fits mobile portrait and landscape", async page => {
+    await page.goto(preview + path + "?mission=dispatch");
+    await button(page, /雲港見習/).tap();
+    await heading(page, "晨光站開航").waitFor();
+    await setFleet(page, 1);
+    await button(page, "確認出航").tap();
+    await page.getByText(/還有 8 位旅客沒位子/).waitFor();
+    await setFleet(page, 2);
+    await button(page, "確認出航").tap();
+    await page.getByText(/數光畫出座位圖/).waitFor();
+    await page.reload();
+    await page.getByText(/數光畫出座位圖/).waitFor();
+    assert.equal((await save(page)).dispatch.active.ships, 2);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.screenshot({ path: ".audit/screenshots/harbor-coaching.png", fullPage: true });
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await harborLaunch(page, 3);
+    await page.reload();
+    await heading(page, "船隊出發！").waitFor();
+    assert.deepEqual((await save(page)).dispatch.independent, []);
+    await button(page, "回到碼頭").tap();
+    assert.equal(await button(page, /雲港調度/).isDisabled(), true);
+    await button(page, /雲港見習/).tap();
+    await heading(page, "風鈴站接人").waitFor();
+  }, { width: 320, height: 740 });
+
+  await run("cloud harbor stays internal and handles failed scenery without blocking play", async page => {
+    await page.goto(normal + path + "?mission=dispatch");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await heading(page, "雲港接駁").count(), 0);
+    await page.route("**/*cloud-harbor*.webp", route => route.abort());
+    await page.route("**/*cloud-ferry*.webp", route => route.abort());
+    await page.goto(preview + path + "?mission=dispatch");
+    await heading(page, "雲港接駁").waitFor();
+    await page.locator(".harbor-hero img[hidden]").waitFor({ state: "attached" });
+    await button(page, /雲港見習/).tap();
+    await heading(page, "晨光站開航").waitFor();
+    await harborLaunch(page, 3);
+    await page.locator("svg.harbor-ferry").first().waitFor();
+  });
 } finally {
   await browser.close();
   await writeFile(".audit/expedition-browser-results.json", JSON.stringify({ results, errors }, null, 2) + "\n");

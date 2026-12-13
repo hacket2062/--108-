@@ -1,4 +1,5 @@
-import React from 'react';
+import { Modal } from "./Modal";
+import React from "react";
 import {
   CheckCircle2,
   CloudOff,
@@ -7,8 +8,8 @@ import {
   Play,
   RotateCcw,
   Save,
-} from 'lucide-react';
-import { formatSavedTime, SaveUiStatus } from '../storage/saveManager';
+} from "lucide-react";
+import { formatSavedTime, SaveUiStatus } from "../storage/saveManager";
 
 interface PauseModalProps {
   turn: number;
@@ -36,33 +37,36 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   const savedTimeText = formatSavedTime(lastSavedAt);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F1E33]/55 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pause-modal-title"
-    >
-      <div className="w-full max-w-md rounded-2xl border-2 border-[#D4C5A2] bg-[#FFFDF7] p-6 shadow-xl">
-        <h2 id="pause-modal-title" className="text-xl font-black text-[#172B44]">
+    <Modal titleId="pause-modal-title" onClose={onResume}>
+      <div className="mx-auto w-full max-w-md rounded-2xl border-2 border-[#D4C5A2] bg-[#FFFDF7] p-6 shadow-xl">
+        <h2
+          id="pause-modal-title"
+          className="text-xl font-black text-[#172B44]"
+        >
           試煉已暫停
         </h2>
         <p className="mt-1 text-sm text-[#486581]">
-          目前停在第 <strong className="font-math text-[#172B44]">{turn}</strong> 回合。離開或重新開啟網頁後，可從上次保存點繼續。
+          目前停在第{" "}
+          <strong className="font-math text-[#172B44]">{turn}</strong>{" "}
+          回合。離開或重新開啟網頁後，可從上次保存點繼續。
         </p>
 
         {/* 誠實保存狀態區塊 */}
         <div className="mt-4 rounded-xl border border-[#D4DFEC] bg-white p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#334E68]" role="status">
-              {saveStatus === 'saved' && (
+              {saveStatus === "saved" && (
                 <span className="inline-flex items-center gap-1.5 text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                  <CheckCircle2
+                    className="h-4 w-4 text-emerald-700"
+                    aria-hidden="true"
+                  />
                   本機已保存（{savedTimeText}）
                 </span>
               )}
-              {saveStatus === 'saving' && <span>正在寫入並驗證本機存檔…</span>}
-              {saveStatus === 'unsaved' && <span>目前變更尚未完成保存</span>}
-              {saveStatus === 'error' && (
+              {saveStatus === "saving" && <span>正在寫入並驗證本機存檔…</span>}
+              {saveStatus === "unsaved" && <span>目前變更尚未完成保存</span>}
+              {saveStatus === "error" && (
                 <span className="inline-flex items-center gap-1.5 text-rose-700">
                   <CloudOff className="h-4 w-4" aria-hidden="true" />
                   尚未保存（儲存失敗）
@@ -79,7 +83,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               立即保存
             </button>
           </div>
-          {saveStatus === 'error' && saveError && (
+          {saveStatus === "error" && saveError && (
             <p className="mt-2 text-xs text-rose-700">{saveError}</p>
           )}
         </div>
@@ -124,6 +128,6 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

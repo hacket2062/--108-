@@ -1,6 +1,7 @@
 import { campaign, equipment, type Aid, type Encounter, type Item } from "./campaign";
 import { initialRescue, isRescueState, rescueLoadout, rescueReducer, type RescueEvent, type RescueState } from "./rescue";
 import { dispatchBadges, dispatchReducer, initialDispatch, isDispatchState, type DispatchEvent, type DispatchState } from "./dispatch";
+import { freshRail, isRailProgress, railReducer, type RailEvent, type RailProgress } from "./nightRail";
 
 export const QUEST_KEY = "zhiguang_108_fraction_expedition_v1";
 export const QUEST_BACKUP = QUEST_KEY + "_last_good";
@@ -28,6 +29,7 @@ export interface QuestSave {
   active: Run | null;
   rescue?: RescueState;
   dispatch?: DispatchState;
+  rail?: RailProgress;
 }
 
 export type QuestEvent =
@@ -38,12 +40,13 @@ export type QuestEvent =
   | { type: "cast" }
   | { type: "next" }
   | RescueEvent
-  | DispatchEvent;
+  | DispatchEvent
+  | RailEvent;
 
 export const freshQuest: QuestSave = { version: 1, cleared: 0, worn: [], lensesUsed: 0, active: null };
 
 export function rank(save: QuestSave) {
-  const milestones = save.cleared + dispatchBadges(save.dispatch ?? initialDispatch).length;
+  const milestones = save.cleared + dispatchBadges(save.dispatch ?? initialDispatch).length + (save.rail?.cleared.length ?? 0);
   return { level: 1 + milestones, experience: milestones * 30 };
 }
 
@@ -81,6 +84,12 @@ export function aidAvailable(save: QuestSave, aid: Aid) {
 }
 
 export function questReducer(save: QuestSave, event: QuestEvent): QuestSave {
+  if (event.type === "rail-start" || event.type === "rail-turn" || event.type === "rail-hint" ||
+    event.type === "rail-collect" || event.type === "rail-depart" || event.type === "rail-livery" || event.type === "rail-map") {
+    const before = save.rail ?? freshRail;
+    const rail = railReducer(before, event);
+    return rail === before ? save : { ...save, rail };
+  }
   if (event.type === "dispatch-start" || event.type === "dispatch-change" || event.type === "dispatch-hint" ||
     event.type === "dispatch-launch" || event.type === "dispatch-return") {
     const before = save.dispatch ?? initialDispatch;
@@ -150,6 +159,7 @@ export function isQuestSave(value: unknown): value is QuestSave {
   const { cleared, worn, active } = value;
   if (value.rescue !== undefined && !isRescueState(value.rescue)) return false;
   if (value.dispatch !== undefined && !isDispatchState(value.dispatch)) return false;
+  if (value.rail !== undefined && !isRailProgress(value.rail)) return false;
   if (new Set(worn).size !== worn.length ||
     worn.some(item => !toggleItems.includes(item) || cleared < rewards[item])) return false;
   if (active === null) return true;

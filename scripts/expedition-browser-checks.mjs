@@ -76,6 +76,26 @@ async function harborLaunch(page, count) {
   await heading(page, "船隊出發！").waitFor();
 }
 
+async function turnMirrors(page, ...indices) {
+  for (const index of indices) {
+    const mirror = page.locator(`[data-mirror="${index}"]`);
+    const face = await mirror.getAttribute("data-face");
+    await mirror.tap();
+    await page.waitForFunction(({ index, face }) => document.querySelector(`[data-mirror="${index}"]`)?.getAttribute("data-face") !== face,
+      { index, face });
+  }
+}
+
+async function railDepart(page) {
+  await button(page, "發車！").tap();
+  await heading(page, "夜車抵達！").waitFor();
+}
+
+async function railMap(page) {
+  await button(page, "回夜車路線").tap();
+  await heading(page, "夜車路線").waitFor();
+}
+
 try {
   await mkdir(".audit/screenshots", { recursive: true });
   await run("default build keeps the internal campaign closed and the local lab links to it", async page => {
@@ -344,6 +364,133 @@ try {
     await harborLaunch(page, 3);
     await page.locator("svg.harbor-ferry").first().waitFor();
   });
+  await run("night express lets players choose either branch, bank optional fragments, and reach the secret station", async page => {
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("link", { name: "登上追光夜車", exact: true }).tap();
+    await heading(page, "追光夜車").waitFor();
+    await button(page, "登上夜車").tap();
+    await heading(page, "月台試車").waitFor();
+    assert.ok(await button(page, "發車！").isDisabled());
+    await button(page, "收下星弦").tap();
+    await page.getByText(/這枚星弦已收藏/).waitFor();
+    const firstBeam = await page.locator(".night-ray-main").getAttribute("points");
+    await turnMirrors(page, 0);
+    assert.notEqual(await page.locator(".night-ray-main").getAttribute("points"), firstBeam);
+    await railDepart(page);
+    await railMap(page);
+    assert.ok(await button(page, /祕密月台/).isDisabled());
+    await button(page, /月輪天文台/).tap();
+    await heading(page, "月輪天文台").waitFor();
+    await turnMirrors(page, 1, 2);
+    await button(page, "收下星弦").tap();
+    await turnMirrors(page, 3);
+    await railDepart(page);
+    await railMap(page);
+    assert.ok(await button(page, /祕密月台/).isDisabled());
+    await button(page, /雲崖夜橋/).tap();
+    await heading(page, "雲崖夜橋").waitFor();
+    await page.getByText(/光被擋住了/).waitFor();
+    await turnMirrors(page, 0, 2);
+    await railDepart(page);
+    await railMap(page);
+    await button(page, /碎星祕站/).tap();
+    await heading(page, "碎星祕站").waitFor();
+    await turnMirrors(page, 0, 1, 2);
+    await button(page, "收下星弦").tap();
+    await turnMirrors(page, 3, 4);
+    await page.locator(".night-run img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
+    await page.screenshot({ path: ".audit/screenshots/night-express-secret.png", fullPage: true });
+    await railDepart(page);
+    await page.getByText("Lv. 5", { exact: true }).waitFor();
+    await button(page, "收藏").tap();
+    await page.getByText("夜車長徽章", { exact: true }).waitFor();
+    await button(page, "佩戴夜車長徽章").tap();
+    await page.getByRole("button", { name: "佩戴夜車長徽章", pressed: true }).waitFor();
+    assert.deepEqual((await save(page)).rail.cleared, ["platform", "observatory", "cloud", "hidden"]);
+    await button(page, "夜車").tap();
+    await page.locator('.night-workspace[data-gilded="true"]').waitFor();
+    await page.reload();
+    await page.locator('.night-workspace[data-gilded="true"]').waitFor();
+    await railMap(page);
+    await button(page, /雲崖夜橋.*回航/).tap();
+    await heading(page, "雲崖夜橋").waitFor();
+    await page.locator('.night-workspace[data-gilded="true"]').waitFor();
+    await turnMirrors(page, 0, 2);
+    await railDepart(page);
+    assert.ok((await save(page)).rail.returning.includes("cloud"));
+  });
+
+  await run("night express restores changed mirror geometry, switches via keyboard and touch, and reflows on rotation", async page => {
+    await page.goto(preview + path + "?mission=rail");
+    await button(page, "登上夜車").tap();
+    await heading(page, "月台試車").waitFor();
+    await button(page, "問數光").tap();
+    await page.locator(".night-guide").waitFor();
+    const mirror = page.locator("[data-mirror='0']");
+    const initial = await mirror.getAttribute("aria-label");
+    const bounds = await mirror.boundingBox();
+    assert.ok(bounds.width >= 44 && bounds.height >= 44);
+    await mirror.focus();
+    await mirror.press("Enter");
+    await page.getByText("信號燈亮了，列車可以出發！", { exact: true }).waitFor();
+    assert.notEqual(await mirror.getAttribute("aria-label"), initial);
+    await page.reload();
+    await page.locator(".night-guide").waitFor();
+    await page.getByText("信號燈亮了，列車可以出發！", { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await railDepart(page);
+    assert.deepEqual((await save(page)).rail.independent, []);
+    await railMap(page);
+    await button(page, /月台試車.*回航/).tap();
+    await heading(page, "月台試車").waitFor();
+    await page.getByText("追光夜車・回航", { exact: true }).waitFor();
+    await turnMirrors(page, 0);
+    await railDepart(page);
+    assert.equal((await save(page)).rail.returning[0], "platform");
+    assert.equal((await save(page)).rail.cleared.length, 1);
+  }, { width: 320, height: 740 });
+
+  await run("night express remains playable with reduced motion and failed art, and stays closed in the normal build", async page => {
+    await page.goto(normal + path + "?mission=rail");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await heading(page, "追光夜車").count(), 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/*night-station*.webp", route => route.abort());
+    await page.route("**/*night-locomotive*.webp", route => route.abort());
+    await page.goto(preview + path + "?mission=rail");
+    await page.locator(".night-hero img[hidden]").waitFor({ state: "attached" });
+    await button(page, "登上夜車").tap();
+    await heading(page, "月台試車").waitFor();
+    await page.locator("svg.night-engine").waitFor();
+    assert.equal(await page.locator(".night-ray-pulse").evaluate(node => getComputedStyle(node).animationName), "none");
+    await turnMirrors(page, 0);
+    await railDepart(page);
+    assert.equal(await page.locator("svg.night-engine").evaluate(node => getComputedStyle(node).animationName), "none");
+  });
+  await run("adventure landing gives every route its own entry and resumes a night mission without hijacking the fraction route", async page => {
+    await page.goto(preview + "/unit-lab");
+    await heading(page, "出發去冒險").waitFor();
+    assert.equal(await page.locator(".adventure-card").count(), 4);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.locator(".adventure-card img").evaluateAll(imgs =>
+      Promise.all(imgs.filter(img => img.getBoundingClientRect().top < innerHeight).map(img => img.decode())));
+    await page.screenshot({ path: ".audit/screenshots/adventure-landing.png", fullPage: false });
+    await page.getByRole("link", { name: /科目練習/ }).tap();
+    await page.waitForFunction(() => location.hash === "#subject-practice");
+    await page.getByRole("link", { name: "登上追光夜車", exact: true }).tap();
+    await button(page, "登上夜車").tap();
+    await heading(page, "月台試車").waitFor();
+    await turnMirrors(page, 0);
+    await page.getByRole("link", { name: "回學園", exact: true }).tap();
+    await page.getByRole("link", { name: "開啟浮島分數遠征", exact: true }).tap();
+    await heading(page, "浮島分數遠征").waitFor();
+    await page.getByRole("link", { name: "回學園", exact: true }).tap();
+    await page.getByRole("link", { name: "接續夜車任務", exact: true }).tap();
+    await heading(page, "月台試車").waitFor();
+    await page.getByText("信號燈亮了，列車可以出發！", { exact: true }).waitFor();
+  }, { width: 320, height: 740 });
 } finally {
   await browser.close();
   await writeFile(".audit/expedition-browser-results.json", JSON.stringify({ results, errors }, null, 2) + "\n");

@@ -11,7 +11,7 @@ const subjects: ReadonlyArray<{ actor: AcademyCharacter; title: string; target: 
 
 export function SubjectDock() {
   return (
-    <nav aria-label="依科目選關" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.3rem),1fr))] gap-2">
+    <nav id="subject-practice" tabIndex={-1} aria-label="依科目選關" className="grid scroll-mt-4 grid-cols-[repeat(auto-fit,minmax(min(100%,7.3rem),1fr))] gap-2">
       {subjects.map(({ actor, title, target }) => (
         <a key={actor} href={"#" + target}
           className="flex min-w-0 items-center gap-2 rounded-xl border border-[#b9c8d7] bg-white p-2 hover:bg-[#eef5fc]">

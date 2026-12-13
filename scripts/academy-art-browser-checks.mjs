@@ -9,7 +9,7 @@ const allowed = new Set([new URL(normal).origin, new URL(preview).origin]);
 const results = [];
 const pageErrors = [];
 const externalRequests = [];
-const art = /(?:academy-islands-|glyph-fairy|tally-spirit|echo-firefly|droplet-spirit|clockwork-guardian|star-archive-hero).*\.webp$/;
+const art = /(?:academy-islands-|glyph-fairy|tally-spirit|echo-firefly|droplet-spirit|clockwork-guardian|star-archive-hero|night-station|cloud-harbor|rescue-storm).*\.webp$/;
 const portrait = { width: 390, height: 844 };
 const landscape = { width: 844, height: 390 };
 
@@ -71,7 +71,7 @@ try {
   await run("the illustrated menu jumps to a subject and all four companions appear during practice", async page => {
     await page.goto(preview + "/unit-lab");
     const dock = page.getByRole("navigation", { name: "依科目選關" });
-    const cover = page.getByTestId("academy-panorama");
+    const cover = page.getByRole("link", { name: "登上追光夜車", exact: true });
     await loaded(cover.locator("img").first());
     for (const actor of ["math", "reading", "listening", "science"]) {
       await loaded(dock.locator(`[data-academy-actor="${actor}"] img`));
@@ -103,7 +103,9 @@ try {
   await run("failed art requests leave the subject navigation and an entire exercise usable", async page => {
     await page.route(art, route => route.abort());
     await page.goto(preview + "/unit-lab");
-    await page.getByTestId("academy-panorama").locator("[data-art-fallback]").waitFor();
+    const night = page.getByRole("link", { name: "登上追光夜車", exact: true });
+    await night.locator("img[hidden]").waitFor({ state: "attached" });
+    assert.ok(await night.isVisible());
     const dock = page.getByRole("navigation", { name: "依科目選關" });
     await page.waitForFunction(() =>
       document.querySelectorAll('nav[aria-label="依科目選關"] [data-art-fallback]').length === 4);

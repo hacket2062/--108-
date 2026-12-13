@@ -74,3 +74,30 @@ TypeScript、54 項單元測試及兩種建置通過。Chrome 通過遠征與雲
 
 - Use case: stylized-concept. Game environment background for an original Taiwanese children's fantasy RPG, Zhiguang Academy. Commercial quality painterly 3D fantasy game key art. An inviting floating airship dock at blue hour among creamy luminous cloudbanks, with a brass and dark wood child-friendly fantasy ferry, curved gold-trimmed hull, sail the color of jade, glowing turquoise crystal engine, and lanterns marking a distant harbor gate. Detailed carved stone and astronomical dock architecture, warm amber lantern light balanced with teal and deep indigo, atmosphere of an exciting safe rescue story. Composition: panorama 3:2 with main ship on the right-middle; maintain a low-contrast darker left quarter for the game's live title, keep ship visible in a mobile center crop. No characters necessary, no text, no logos, no lettering, no UI, no watermarks. Highly polished production environment with depth and clean silhouette. [雲港場景](../src/art/quest/cloud-harbor.webp)
 - Use case: stylized-concept. Single transparent 2.5D gameplay inventory sprite, full silhouette of the Zhiguang Academy cloud-harbor fantasy passenger airship, a compact floating wooden ferry with curled brass bow, one boldly recognizable curved jade-green sail, golden trim and a bright turquoise crystal propulsion orb. Facing right, shallow three-quarter view, reads clearly at a tiny 56 by 48 pixel gameplay size. Child-friendly polished commercial fantasy RPG style, warmly lit with clean antialiased edges and visible jewel colors, no heavy shadow behind it. Center the complete object in the square with minimal breathing room. Empty transparent surroundings, no background, no ground, no scenery, no labels, no frame, no letters, no logo, no watermark. [透明飛艇造型](../src/art/quest/cloud-ferry.webp)
+
+## 追光夜車・自然光的反射
+
+[本機追光夜車](http://127.0.0.1:4176/fraction-expedition?mission=rail) 從光源出發，玩家直接轉動鏡面，沿著光束觀察哪一段改向、哪一段被岩柱擋住。點亮信號後才能發車。遊戲先讓孩子用操作看見改變，抵達後再把剛才的操作連回反射概念。
+
+學園試玩室首頁可選追光夜車、雲港接駁、潮環救援及浮島分數遠征。各入口使用自己的場景圖，保存中的任務會標示可接續。頁首可直接跳到原有科目練習。[本機冒險首頁](http://127.0.0.1:4176/unit-lab)
+
+| 路線 | 操作與獎勵 |
+| --- | --- |
+| 月台試車 | 從一面鏡子開始。先發車也行，或者先把現成路徑上的星弦碎片收下。 |
+| 雲崖夜橋、月輪天文台 | 兩條支線可自選先後。用連續的鏡面繞過岩柱，並選擇是否把光引向額外碎片。 |
+| 碎星祕站 | 兩條支線通車且收集兩枚星弦後解鎖。五面鏡子的光路完成後取得夜車長徽章。可在收藏佩戴，換成金色光束和出航尾光。 |
+| 各站回航 | 盤面上下翻轉。信號與岩柱位置會改變，鏡面朝向也跟著翻面。回航可補收未取得的碎片，首次回航另有收藏記錄。 |
+
+盤面使用兩個固定角度的理想反光鏡。光源到鏡面、鏡面到燈之間以直線呈現。鏡面方向是唯一造成轉向的元件，岩柱遮光，燈與碎片接收光。兩個方向彼此相差 90 度，以可操作的實例建立反射方向概念。數光提供觀察步驟，使用提示仍可通車；通車與獨立完成各自記錄。四條路線及翻面回航保留原型身分，正式自然題庫等待學科內容審查。
+
+進度沿用原有遠征存檔和多分頁防護。首次通車給 30 經驗，經驗與星弦均按路線計算一次。手機可觸控每個鏡面，鍵盤可移至鏡面按 Enter 或空白鍵。關閉動態效果時保留靜態光路與到站回饋。出航獎勵全由遊戲內操作取得。
+
+驗證涵蓋 57 項單元測試、TypeScript、預設與本機試玩建置，以及 99 組 Chrome 情境。四上原有 57 組、181 個練習步驟再次全量操作。新玩法驗證四站、兩種方向能到達信號和碎片、分岔順序可自主選擇、祕站條件、回航、徽章影響與進度恢復。瀏覽器另驗證 320px 直式與橫式、鍵盤、減少動態效果及美術載入失敗。孩子是否持續回玩待實際觀察。
+
+### 夜車美術
+
+以下資產使用內建 ImageGen，並轉成適合遊戲載入的 WebP。下列為完整生成提示。
+
+- Stylized-concept production background for a polished original fantasy adventure game for Taiwanese primary school children, Zhiguang Academy. A magical night railway station built into floating islands: a compact gilded sapphire-blue steam-and-crystal locomotive with glowing turquoise headlamp waits at the lantern-lit right-hand platform; ahead a rail viaduct curves over a moonlit turquoise cloud sea towards an observatory and East Asian fantasy towers. Copper and amber lanterns, lavender nebula, weathered stone, gentle mystery, inviting and safe. Rich painterly 3D environment art with real material detail, powerful silhouette, jewel-tone saturated light. 3:2 landscape, ample darker left 35% for live UI heading; all main storytelling and train on middle-right and visible in a shorter center crop. No people required, no UI, no letters, no logos, no watermark. [月夜車站場景](../src/art/quest/night-station.webp)
+- Stylized-concept transparent 2.5D RPG sprite, isolated single small fairy railway locomotive for Zhiguang Academy. Full clean right-facing broad side profile, one compact fantasy train engine and no coach, sapphire midnight blue enamel, crafted gold edgework, turquoise glowing headlight crystal, three wheels, little amber windows, subtle steam wisps only if close to silhouette. Friendly, adventurous commercial-quality painterly 3D, high readability at 90 pixels wide, strong silhouette, centered with a little breathing room. Transparent empty surroundings, no scene no rails no ground plane no label no text no logo no watermarks. Output alpha transparency. [追光機車造型](../src/art/quest/night-locomotive.webp)
+- Stylized-concept game reward asset, transparent background. One rare Night Conductor medal for a friendly Japanese/Taiwanese-inspired original fantasy railway RPG. A dimensional round midnight-blue enamel medallion set in sculpted gold wings, narrow hanging purple ribbon, center motif glowing pale gold star aligned above a tiny stylized locomotive, cyan crystals at the corners. Premium physically painted 3D game inventory art, clear silhouette and strong value contrast at 64px, straight on, centered, isolated, no ground, no separate objects, no text, no letters, no logo, no UI border. Preserve alpha transparency. [夜車長徽章](../src/art/quest/night-conductor.webp)

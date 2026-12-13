@@ -21,6 +21,10 @@ if (mathMode) {
   void import("./unit/SubjectLab").then(({ default: SubjectLab }) => {
     root.render(<SubjectLab />);
   });
+} else if (localPreview && previewPath === "/fraction-expedition") {
+  void import("./expedition/FractionExpedition").then(({ default: FractionExpedition }) => {
+    root.render(<FractionExpedition />);
+  });
 } else {
   root.render(<App unitLabHref={localPreview ? "/unit-lab" : undefined} />);
 }

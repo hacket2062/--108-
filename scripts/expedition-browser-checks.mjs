@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
+const normal = process.env.BASE_URL ?? "http://127.0.0.1:4174";
+const preview = process.env.UNIT_PREVIEW_ORIGIN ?? "http://127.0.0.1:4176";
+const path = "/fraction-expedition";
+const key = "zhiguang_108_fraction_expedition_v1";
+const results = [];
+const errors = [];
+
+const button = (page, name) => page.getByRole("button", { name, exact: typeof name === "string" });
+const heading = (page, name) => page.getByRole("heading", { name, exact: true });
+const save = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+
+async function run(name, test, viewport = { width: 390, height: 844 }) {
+  const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    page.on("pageerror", error => errors.push(error.message));
+    await test(page, context);
+    results.push({ name, ok: true });
+    console.log("PASS", name);
+  } catch (error) {
+    results.push({ name, ok: false, error: String(error) });
+    console.error("FAIL", name, error);
+  } finally {
+    await context.close();
+  }
+}
+
+async function toggle(page, ...slots) {
+  for (const slot of slots) {
+    const tile = page.locator(`[data-quest-tile="${slot}"]`);
+    await tile.waitFor();
+    const next = await tile.getAttribute("aria-pressed") !== "true";
+    await tile.tap();
+    await page.locator(`[data-quest-tile="${slot}"][aria-pressed="${next}"]`).waitFor();
+  }
+}
+
+async function activate(page, action, last = false) {
+  await button(page, action).tap();
+  await page.locator("[data-quest-review]").waitFor();
+  await button(page, last ? "領取通關成果" : "繼續前進").tap();
+  if (last) await heading(page, "遠征成功").waitFor();
+  else await page.locator("[data-quest-review]").waitFor({ state: "detached" });
+}
+
+async function collection(page, ...items) {
+  await button(page, "收藏").tap();
+  await heading(page, "遠征收藏").waitFor();
+  for (const item of items) {
+    const control = button(page, new RegExp("啟用.*" + item));
+    await control.tap();
+    await button(page, new RegExp("已啟用.*" + item)).waitFor();
+  }
+  await button(page, "地圖").tap();
+}
+
+try {
+  await mkdir(".audit/screenshots", { recursive: true });
+  await run("default build keeps the internal campaign closed and the local lab links to it", async page => {
+    await page.goto(normal + path);
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await heading(page, "浮島分數遠征").count(), 0);
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("link", { name: "開啟浮島分數遠征", exact: true }).tap();
+    await heading(page, "浮島分數遠征").waitFor();
+    assert.equal(await button(page, /隱藏關卡/).count(), 0);
+    assert.equal(await button(page, /整輪工坊/).isDisabled(), true);
+    await page.screenshot({ path: ".audit/screenshots/expedition-map.png", fullPage: true });
+  });
+
+  await run("four missions require their fraction actions, unlock progression and support real equip and summon actions", async page => {
+    await page.goto(preview + path);
+    await button(page, "開啟遠征").tap();
+    await button(page, "啟動浮橋").tap();
+    await page.getByText(/星力還差一些/).waitFor();
+    await toggle(page, 0, 1);
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.active.tiles.filter(Boolean).length === 2, key);
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.reload();
+    await page.locator('[data-quest-tile][aria-pressed="true"]').first().waitFor();
+    assert.equal(await page.locator('[data-quest-tile][aria-pressed="true"]').count(), 2);
+    await toggle(page, 2);
+    await button(page, "啟動浮橋").tap();
+    await heading(page, "浮橋已接通").waitFor();
+    await page.reload();
+    await heading(page, "浮橋已接通").waitFor();
+    await button(page, "繼續前進").tap();
+    await toggle(page, 0, 1);
+    await activate(page, "啟動浮橋", true);
+    await heading(page, "遠征成功").waitFor();
+    await page.getByText("星晶法杖、精靈數光", { exact: true }).waitFor();
+    assert.equal((await save(page)).cleared, 1);
+    await collection(page, "星晶法杖", "數光");
+    await button(page, /整輪工坊/).tap();
+    await button(page, "揮動法杖").tap();
+    await page.locator('[data-next="true"]').waitFor();
+    assert.equal(await page.locator('[data-next="true"]').count(), 1);
+    await button(page, "問問數光").tap();
+    await page.locator(".quest-stage-actor.summoned").waitFor();
+    await toggle(page, 0, 1, 2, 3, 4, 5, 6);
+    await activate(page, "啟動星盤");
+    await toggle(page, 0, 1, 2, 3, 6, 7, 8, 9);
+    await button(page, "啟動星盤").tap();
+    await page.getByText(/總份數到了/).waitFor();
+    await toggle(page, 4, 5, 8, 9);
+    await activate(page, "啟動星盤", true);
+    assert.equal((await save(page)).cleared, 2);
+    await collection(page, "星紋披風");
+    assert.equal(await button(page, /隱藏關卡/).count(), 0);
+    await button(page, /潮汐觀測台/).tap();
+    await button(page, "披風界線").tap();
+    await page.locator('[data-guided="true"]').waitFor();
+    assert.equal(await page.locator('[data-guided="true"]').count(), 1);
+    await button(page, "使用透鏡（3）").tap();
+    await button(page, "使用透鏡（2）").waitFor();
+    assert.equal((await save(page)).lensesUsed, 1);
+    await toggle(page, 4, 5, 6);
+    await activate(page, "送出星力");
+    await toggle(page, 3, 4);
+    await activate(page, "送出星力", true);
+    assert.equal((await save(page)).cleared, 3);
+    await collection(page, "月冠鴞");
+    await button(page, /隱藏關卡・星門密徑/).tap();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await button(page, "守護神祈願").tap();
+    await page.locator(".quest-stage-actor.summoned").waitFor();
+    await page.screenshot({ path: ".audit/screenshots/expedition-secret.png", fullPage: true });
+    await toggle(page, 0, 1, 2, 3, 4, 5);
+    await activate(page, "送出星力");
+    await toggle(page, 3, 4, 5);
+    await activate(page, "送出星力", true);
+    await page.getByText(/120 探索經驗/).waitFor();
+    assert.equal((await save(page)).cleared, 4);
+    await collection(page, "藍晶龍");
+    await button(page, /星火浮橋/).tap();
+    await button(page, "召喚藍晶龍").tap();
+    await page.locator(".quest-stage-actor.summoned img").waitFor();
+    await page.locator('[data-next="true"]').waitFor();
+    assert.equal(await page.locator('[data-next="true"]').count(), 1);
+    await toggle(page, 0, 1, 2);
+    await activate(page, "啟動浮橋");
+    await toggle(page, 0, 1);
+    await activate(page, "啟動浮橋", true);
+    assert.equal((await save(page)).cleared, 4);
+    assert.equal((await save(page)).lensesUsed, 1);
+    assert.ok(await page.evaluate(key => localStorage.getItem(key + "_last_good"), key));
+  });
+
+  await run("art failure still leaves the campaign playable at 320 pixels and elevated text scaling", async page => {
+    await page.route(/\.(webp|png)(\?.*)?$/, route => route.abort());
+    await page.goto(preview + path);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await button(page, "開啟遠征").tap();
+    await page.locator(".quest-art-fallback").first().waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await toggle(page, 0, 1, 2);
+    await activate(page, "啟動浮橋");
+    await page.getByText(/六分之二/).waitFor();
+  }, { width: 320, height: 740 });
+
+  await run("a second tab cannot overwrite an in-progress mission", async (page, context) => {
+    await page.goto(preview + path);
+    await button(page, "開啟遠征").tap();
+    const other = await context.newPage();
+    await other.goto(preview + path);
+    await heading(other, "星火浮橋").waitFor();
+    await page.bringToFront();
+    await page.locator('[data-quest-tile="0"]').press("Enter");
+    await heading(other, "遠征存檔待檢查").waitFor();
+    assert.equal((await save(page)).active.tiles[0], true);
+  });
+} finally {
+  await browser.close();
+  await writeFile(".audit/expedition-browser-results.json", JSON.stringify({ results, errors }, null, 2) + "\n");
+}
+
+assert.deepEqual(errors, [], "page errors");
+assert.ok(results.every(result => result.ok), "Some expedition scenarios failed");

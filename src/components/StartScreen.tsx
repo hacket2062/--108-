@@ -105,13 +105,16 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </div>
 
           {unitLabHref && (
-            <a
-              href={unitLabHref}
-              className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-[#1E3A5F] bg-[#EAF3FC] px-3 py-2 text-center font-bold text-[#1E3A5F] hover:bg-[#DCEBFA]"
-            >
-              <Compass aria-hidden="true" className="size-5 shrink-0" />
-              進入四上學園試玩室
-            </a>
+            <div className="mt-5 grid gap-2">
+              <a href="/fraction-expedition"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-[#bf904a] bg-[#1e2e4a] px-3 py-2 text-center font-bold text-[#ffe7b2] hover:bg-[#2d4162]">
+                <Compass aria-hidden="true" className="size-5 shrink-0" /> 開啟浮島分數遠征
+              </a>
+              <a href={unitLabHref}
+                className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-[#1E3A5F] bg-[#EAF3FC] px-3 py-2 text-center font-bold text-[#1E3A5F] hover:bg-[#DCEBFA]">
+                進入四上學園試玩室
+              </a>
+            </div>
           )}
 
           {/* 主要行動按鈕區（單一明確主行動） */}

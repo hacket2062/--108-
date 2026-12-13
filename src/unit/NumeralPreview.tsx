@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
-import { QUESTIONS } from "./numeralContent";
+import { COMPARISON_UNIT } from "./comparisonContent";
+import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./ComparisonControls";
 import { playCorrectSound, playHintSound, playTapSound, playVictorySound } from "../utils/sound";
 import { StarArchiveScene } from "./StarArchiveScene";
 import {
-  applyUnitAction, isNumeral, MAX_DRAFT_LENGTH, normalizeDigits, startUnit, summarize,
-  type UnitSave,
+  applyUnitAction, MAX_DRAFT_LENGTH, normalizeDigits, startUnit, summarize,
+  type UnitAction, type UnitSave,
 } from "./numeralSession";
-import { persistUnit, readUnit, UNIT_BACKUP_KEY, UNIT_SAVE_KEY, type LoadedUnit } from "./numeralStorage";
+import { COMPARISON_STORAGE, persistUnit, readUnit, WRITING_STORAGE, type LoadedUnit } from "./numeralStorage";
 
 const primary = "rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#152b47] disabled:opacity-60";
 const secondary = "rounded-xl border border-[#d4c5a2] bg-white px-4 py-2 font-bold text-[#1e3a5f] hover:bg-[#f4f8fd] disabled:opacity-60";
@@ -45,10 +46,13 @@ function explainError(error: unknown) {
     : error instanceof Error ? error.message : "進度尚未保存。";
 }
 
-export default function NumeralPreview() {
+export default function NumeralPreview({ comparison = false }: { comparison?: boolean }) {
+  const scope = comparison ? COMPARISON_STORAGE : WRITING_STORAGE;
+  const { key, backupKey, unit } = scope;
+  const practiceLabel = comparison ? "位值比較練習" : "位值盤練習";
   const [initial] = useState(() => {
     try {
-      return { loaded: readUnit(localStorage), issue: null };
+      return { loaded: readUnit(localStorage, scope), issue: null };
     } catch (error) {
       return { loaded: { raw: null, save: null }, issue: explainError(error) };
     }
@@ -77,10 +81,10 @@ export default function NumeralPreview() {
   useEffect(() => {
     function changed(event: StorageEvent) {
       if (event.storageArea !== localStorage ||
-        (event.key !== null && event.key !== UNIT_SAVE_KEY)) return;
+        (event.key !== null && event.key !== key)) return;
       // Read the live value, since events from earlier writes can arrive later.
       try {
-        if (localStorage.getItem(UNIT_SAVE_KEY) !== current.current.raw) {
+        if (localStorage.getItem(key) !== current.current.raw) {
           fail("另一個分頁已更新進度。請重新載入。");
         }
       } catch (error) {
@@ -99,7 +103,7 @@ export default function NumeralPreview() {
       window.removeEventListener("storage", changed);
       window.removeEventListener("beforeunload", beforeUnload);
     };
-  }, []);
+  }, [key]);
 
   useEffect(() => {
     if (entered) heading.current?.focus();
@@ -116,9 +120,9 @@ export default function NumeralPreview() {
         if (next !== previous.save && next) {
           failedDraft.current = next;
           if (!navigator.locks) throw new Error("此瀏覽器無法保護分頁之間的進度，請使用支援的瀏覽器。");
-          current.current = await navigator.locks.request(UNIT_SAVE_KEY, () => {
+          current.current = await navigator.locks.request(key, () => {
             if (issueRef.current) throw new Error(issueRef.current);
-            return persistUnit(localStorage, previous.raw, next);
+            return persistUnit(localStorage, previous.raw, next, scope);
           });
           failedDraft.current = null;
           setSave(next);
@@ -146,7 +150,7 @@ export default function NumeralPreview() {
 
   function begin(restart = false) {
     perform(
-      previous => previous && !restart ? previous : startUnit(previous, crypto.randomUUID()),
+      previous => previous && !restart ? previous : startUnit(previous, crypto.randomUUID(), unit),
       next => {
         setDraft(next?.draft ?? "");
         setFeedback("");
@@ -155,24 +159,32 @@ export default function NumeralPreview() {
     );
   }
 
+  function update(action: UnitAction) {
+    return (previous: UnitSave | null) => previous ? applyUnitAction(previous, action, unit) : previous;
+  }
+
   function changeDraft(value: string) {
     if (actionLock.current || issueRef.current) return;
     const bounded = value.slice(0, MAX_DRAFT_LENGTH);
     setDraft(bounded);
     setFeedback("");
-    void enqueue(previous => previous ? applyUnitAction(previous, { type: "draft", value: bounded }) : previous);
+    void enqueue(update({ type: "draft", value: bounded }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (actionLock.current || issueRef.current) return;
-    if (!isNumeral(normalizeDigits(draft))) {
-      setFeedback("請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。");
+    if (unit.parseAnswer(draft) === null) {
+      setFeedback(comparison
+        ? "請先選一個大小關係。"
+        : "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。");
       return;
     }
-    perform(previous => previous ? applyUnitAction(previous, { type: "submit" }) : previous, next => {
+    perform(update({ type: "submit" }), next => {
       if (next?.phase === "answer") {
-        setFeedback("再試一次。看看每個數字放在哪一位。");
+        setFeedback(comparison
+          ? "再試一次。先比位數，位數相同就從最高位開始比。"
+          : "再試一次。看看每個數字放在哪一位。");
       }
       if (next?.phase === "review") playCorrectSound(!soundEnabled);
       setDraft(next?.draft ?? "");
@@ -182,15 +194,15 @@ export default function NumeralPreview() {
   function downloadProgress() {
     try {
       const data = JSON.stringify({
-        saved: localStorage.getItem(UNIT_SAVE_KEY),
-        backup: localStorage.getItem(UNIT_BACKUP_KEY),
+        saved: localStorage.getItem(key),
+        backup: localStorage.getItem(backupKey),
         unsaved: failedDraft.current,
         currentInput: draft,
       }, null, 2);
       const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "zhiguang-numeral-preview.json";
+      link.download = comparison ? "zhiguang-comparison-preview.json" : "zhiguang-numeral-preview.json";
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
@@ -198,10 +210,12 @@ export default function NumeralPreview() {
     }
   }
 
-  const index = QUESTIONS.findIndex(question => question.id === save?.questionId);
-  const question = QUESTIONS[index];
+  const index = unit.questions.findIndex(question => question.id === save?.questionId);
+  const question = unit.questions[index];
+  const pair = comparison ? COMPARISON_UNIT.questions[index]?.pair : undefined;
   const record = save?.records[index];
-  const result = save?.phase === "summary" ? summarize(save) : null;
+  const result = save?.phase === "summary" ? summarize(save, unit) : null;
+  const practiceCount = unit.questions.filter(item => item.phase === "practice").length;
 
   return (
     <main className="academy-canvas min-h-dvh px-3 py-5 sm:px-6 sm:py-10">
@@ -231,7 +245,7 @@ export default function NumeralPreview() {
           <div className="flex items-start gap-3">
             <BookOpen aria-hidden="true" className="mt-1 shrink-0 text-[#1e3a5f]" />
             <div className="min-w-0">
-              <h1 className="text-2xl font-black leading-tight">星庫寫數練習</h1>
+              <h1 className="text-2xl font-black leading-tight">{comparison ? "星庫大數比較" : "星庫寫數練習"}</h1>
               <p className="mt-1 text-sm text-[#65512c]">內部預覽 · 教材待審</p>
             </div>
           </div>
@@ -247,7 +261,9 @@ export default function NumeralPreview() {
           ) : !entered ? (
             <div className="space-y-4">
               <StarArchiveScene />
-              <p>把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。</p>
+              <p>{comparison
+                ? "先用位值表比較三組大數，再自己判斷兩組生活情境的數量。"
+                : "把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。"}</p>
               <p className="text-sm text-[#37526d]">範圍是 0 到 99,999,999。進度存在這個瀏覽器。</p>
               <button className={primary} disabled={busy} onClick={() => begin()}>
                 {save?.phase === "summary" ? "查看上次結果" : save ? "繼續練習" : "開始練習"}
@@ -258,29 +274,38 @@ export default function NumeralPreview() {
               <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">本次練習完成</h2>
               <StarArchiveScene />
               <dl className="space-y-2 rounded-xl border border-[#d4dfec] bg-[#f4f8fd] p-4">
-                <div><dt className="inline">位值盤練習 </dt><dd className="inline font-bold">{result.practice}／2 題</dd></div>
-                <div><dt className="inline">新題無輔助首答正確 </dt><dd className="inline font-bold">{result.independent}／2 題</dd></div>
+                <div><dt className="inline">{practiceLabel} </dt><dd className="inline font-bold">{result.practice}／{practiceCount} 題</dd></div>
+                <div><dt className="inline">新題無輔助首答正確 </dt><dd className="inline font-bold">{result.independent}／{unit.questions.length - practiceCount} 題</dd></div>
                 <div><dt className="inline">提示後完成 </dt><dd className="inline font-bold">{result.hinted} 題</dd></div>
                 <div><dt className="inline">看示範後完成 </dt><dd className="inline font-bold">{result.demonstrated} 題</dd></div>
                 <div><dt className="inline">答錯後完成 </dt><dd className="inline font-bold">{result.retried} 題</dd></div>
                 <div><dt className="inline">重複練習 </dt><dd className="inline font-bold">{result.repeated} 題</dd></div>
               </dl>
-              <button className={primary} disabled={busy} onClick={() => begin(true)}>再練一次</button>
+              <div className="flex flex-wrap gap-2">
+                <button className={primary} disabled={busy} onClick={() => begin(true)}>再練一次</button>
+                <a className={secondary} href={comparison ? "/unit-preview" : "/compare-preview"}>
+                  {comparison ? "前往寫數練習" : "挑戰大數比較"}
+                </a>
+              </div>
             </div>
           ) : question && record && save ? (
             <div className="space-y-4">
               <p className="font-semibold text-[#37526d]">
-                {question.phase === "practice" ? "位值盤練習" : "生活情境"} · 第 {index + 1}／{QUESTIONS.length} 題
+                {question.phase === "practice" ? practiceLabel : "生活情境"} · 第 {index + 1}／{unit.questions.length} 題
                 {record.repeated ? " · 複習題" : ""}
               </p>
               <h2 ref={heading} tabIndex={-1} className="text-lg font-bold leading-relaxed">{question.prompt}</h2>
 
+              {pair && save.phase === "answer" && <ComparisonPrompt pair={pair} showPlaceValues={question.phase === "practice"} />}
+
               {save.phase === "review" ? (
                 <div className="space-y-3 rounded-xl border border-[#bbded3] bg-[#eff8f4] p-4">
-                  <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>
+                  {pair
+                    ? <ComparisonAnswer pair={pair} answer={question.answer} />
+                    : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
-                    previous => previous ? applyUnitAction(previous, { type: "confirm" }) : previous,
+                    update({ type: "confirm" }),
                     next => {
                       setDraft(next?.draft ?? "");
                       setFeedback("");
@@ -290,21 +315,25 @@ export default function NumeralPreview() {
                 </div>
               ) : (
                 <>
-                  {question.phase === "practice" && <PlaceValueBoard draft={draft} />}
+                  {!comparison && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
                   <form className="space-y-3" noValidate onSubmit={submit}>
-                    <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
-                    <input id="numeral-answer" type="text" inputMode="numeric" autoComplete="off"
-                      spellCheck={false} maxLength={MAX_DRAFT_LENGTH} value={draft}
-                      aria-describedby="numeral-format numeral-feedback" disabled={busy}
-                      className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
-                      onChange={event => changeDraft(event.target.value)} />
-                    <p id="numeral-format" className="text-sm text-[#37526d]">直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</p>
+                    {comparison ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} /> : (
+                      <>
+                        <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
+                        <input id="numeral-answer" type="text" inputMode="numeric" autoComplete="off"
+                          spellCheck={false} maxLength={MAX_DRAFT_LENGTH} value={draft}
+                          aria-describedby="numeral-format numeral-feedback" disabled={busy}
+                          className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
+                          onChange={event => changeDraft(event.target.value)} />
+                        <p id="numeral-format" className="text-sm text-[#37526d]">直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</p>
+                      </>
+                    )}
                     <p id="numeral-feedback" aria-live="polite" className="text-[#874215]">{feedback}</p>
                     <div className="flex flex-wrap gap-2">
                       <button type="submit" disabled={busy} className={primary}>送出答案</button>
                       <button type="button" disabled={busy || record.hintLevel === 3} className={secondary}
                         onClick={() => perform(
-                          previous => previous ? applyUnitAction(previous, { type: "hint" }) : previous,
+                          update({ type: "hint" }),
                           () => playHintSound(!soundEnabled),
                         )}>
                         <Lightbulb aria-hidden="true" className="mr-1 inline" size={17} />

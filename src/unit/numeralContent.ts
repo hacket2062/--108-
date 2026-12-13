@@ -1,18 +1,10 @@
+import type { UnitQuestion } from "./numeralSession";
+
 export const UNIT_ID = "g4-s1-math-numeral-draft-01";
 export const CONTENT_VERSION = 1;
 export const CONTENT_STATUS = "original_draft_pending_review";
 
-interface NumeralQuestion {
-  id: string;
-  phase: "practice" | "transfer";
-  revision: number;
-  prompt: string;
-  answer: string;
-  hints: readonly [string, string, string];
-  explanation: string;
-}
-
-export const QUESTIONS: readonly NumeralQuestion[] = [
+export const QUESTIONS: readonly UnitQuestion[] = [
   {
     id: "orig-g4s1-u01-draft-01",
     phase: "practice",

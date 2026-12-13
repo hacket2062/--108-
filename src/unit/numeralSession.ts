@@ -3,6 +3,23 @@ import { CONTENT_VERSION, QUESTIONS, UNIT_ID } from "./numeralContent";
 export const MAX_DRAFT_LENGTH = 128;
 export type HintLevel = 0 | 1 | 2 | 3;
 
+export interface UnitQuestion {
+  id: string;
+  revision: number;
+  phase: "practice" | "transfer";
+  prompt: string;
+  answer: string;
+  hints: readonly [string, string, string];
+  explanation: string;
+}
+
+export interface UnitDefinition {
+  unitId: string;
+  contentVersion: number;
+  questions: readonly UnitQuestion[];
+  parseAnswer(value: string): string | null;
+}
+
 interface QuestionRecord {
   questionId: string;
   revision: number;
@@ -17,8 +34,8 @@ interface QuestionRecord {
 
 export interface UnitSave {
   schemaVersion: 1;
-  unitId: typeof UNIT_ID;
-  contentVersion: typeof CONTENT_VERSION;
+  unitId: string;
+  contentVersion: number;
   runId: string;
   questionId: string | null;
   phase: "answer" | "review" | "summary";
@@ -37,8 +54,20 @@ export function isNumeral(value: unknown): value is string {
   return typeof value === "string" && /^(0|[1-9][0-9]{0,7})$/.test(value);
 }
 
-function activateQuestion(save: UnitSave, index: number): UnitSave {
-  const question = QUESTIONS[index];
+function parseNumeral(value: string) {
+  const normalized = normalizeDigits(value);
+  return isNumeral(normalized) ? normalized : null;
+}
+
+export const WRITING_UNIT: UnitDefinition = {
+  unitId: UNIT_ID,
+  contentVersion: CONTENT_VERSION,
+  questions: QUESTIONS,
+  parseAnswer: parseNumeral,
+};
+
+function activateQuestion(save: UnitSave, index: number, unit: UnitDefinition): UnitSave {
+  const question = unit.questions[index];
   const repeated = save.seenQuestionIds.includes(question.id);
   const records = [...save.records];
   records[index] = {
@@ -56,17 +85,17 @@ function activateQuestion(save: UnitSave, index: number): UnitSave {
   };
 }
 
-export function startUnit(previous: UnitSave | null, runId: string): UnitSave {
+export function startUnit(previous: UnitSave | null, runId: string, unit = WRITING_UNIT): UnitSave {
   return activateQuestion({
     schemaVersion: 1,
-    unitId: UNIT_ID,
-    contentVersion: CONTENT_VERSION,
+    unitId: unit.unitId,
+    contentVersion: unit.contentVersion,
     runId,
     questionId: null,
     phase: "answer",
     draft: "",
     seenQuestionIds: previous?.seenQuestionIds ?? [],
-    records: QUESTIONS.map(question => ({
+    records: unit.questions.map(question => ({
       questionId: question.id,
       revision: question.revision,
       repeated: false,
@@ -77,23 +106,24 @@ export function startUnit(previous: UnitSave | null, runId: string): UnitSave {
       correct: false,
       reviewConfirmed: false,
     })),
-  }, 0);
+  }, 0, unit);
 }
 
 export type UnitAction =
   | { type: "draft"; value: string }
   | { type: "submit" | "hint" | "confirm" };
 
-export function applyUnitAction(save: UnitSave, action: UnitAction): UnitSave {
-  const index = QUESTIONS.findIndex(question => question.id === save.questionId);
+export function applyUnitAction(save: UnitSave, action: UnitAction, unit = WRITING_UNIT): UnitSave {
+  if (save.unitId !== unit.unitId || save.contentVersion !== unit.contentVersion) return save;
+  const index = unit.questions.findIndex(question => question.id === save.questionId);
   if (save.phase === "summary" || index < 0) return save;
   if (action.type === "confirm") {
     if (save.phase !== "review") return save;
     const records = [...save.records];
     records[index] = { ...records[index], reviewConfirmed: true };
-    return index === QUESTIONS.length - 1
+    return index === unit.questions.length - 1
       ? { ...save, records, questionId: null, phase: "summary", draft: "" }
-      : activateQuestion({ ...save, records }, index + 1);
+      : activateQuestion({ ...save, records }, index + 1, unit);
   }
   if (save.phase !== "answer") return save;
   if (action.type === "draft") return { ...save, draft: action.value.slice(0, MAX_DRAFT_LENGTH) };
@@ -106,9 +136,9 @@ export function applyUnitAction(save: UnitSave, action: UnitAction): UnitSave {
     records[index] = { ...record, hintLevel, supportExposed: true };
     return { ...save, records };
   }
-  const value = normalizeDigits(save.draft);
-  if (!isNumeral(value)) return save;
-  const correct = value === QUESTIONS[index].answer;
+  const value = unit.parseAnswer(save.draft);
+  if (value === null) return save;
+  const correct = value === unit.questions[index].answer;
   records[index] = {
     ...record,
     firstAnswer: record.firstAnswer ?? { value, correct },
@@ -118,9 +148,9 @@ export function applyUnitAction(save: UnitSave, action: UnitAction): UnitSave {
   return { ...save, records, phase: correct ? "review" : "answer", draft: "" };
 }
 
-export function summarize(save: UnitSave) {
+export function summarize(save: UnitSave, unit = WRITING_UNIT) {
   const finished = save.records.filter(record => record.reviewConfirmed);
-  const transfer = finished.filter(record => QUESTIONS.find(q => q.id === record.questionId)?.phase === "transfer");
+  const transfer = finished.filter(record => unit.questions.find(q => q.id === record.questionId)?.phase === "transfer");
   return {
     practice: finished.length - transfer.length,
     independent: transfer.filter(r => r.firstAnswer?.correct && !r.supportExposed && !r.repeated).length,
@@ -135,22 +165,22 @@ function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function isUnitSave(value: unknown): value is UnitSave {
-  if (!object(value) || value.schemaVersion !== 1 || value.unitId !== UNIT_ID ||
-    value.contentVersion !== CONTENT_VERSION || typeof value.runId !== "string" ||
+export function isUnitSave(value: unknown, unit = WRITING_UNIT): value is UnitSave {
+  if (!object(value) || value.schemaVersion !== 1 || value.unitId !== unit.unitId ||
+    value.contentVersion !== unit.contentVersion || typeof value.runId !== "string" ||
     !value.runId || value.runId.length > 128 || typeof value.draft !== "string" ||
     value.draft.length > MAX_DRAFT_LENGTH || !Array.isArray(value.seenQuestionIds) ||
-    !Array.isArray(value.records) || value.records.length !== QUESTIONS.length) return false;
+    !Array.isArray(value.records) || value.records.length !== unit.questions.length) return false;
   const seen = new Set(value.seenQuestionIds);
   if (seen.size !== value.seenQuestionIds.length ||
-    [...seen].some(id => !QUESTIONS.some(q => q.id === id))) return false;
-  const current = value.phase === "summary" ? QUESTIONS.length : QUESTIONS.findIndex(q => q.id === value.questionId);
+    [...seen].some(id => !unit.questions.some(q => q.id === id))) return false;
+  const current = value.phase === "summary" ? unit.questions.length : unit.questions.findIndex(q => q.id === value.questionId);
   if (current < 0 || !(value.phase === "answer" || value.phase === "review" || value.phase === "summary") ||
     (value.phase === "summary" && value.questionId !== null) ||
     (value.phase !== "answer" && value.draft !== "")) return false;
 
   return value.records.every((r: unknown, index: number) => {
-    const q = QUESTIONS[index];
+    const q = unit.questions[index];
     if (!object(r) || r.questionId !== q.id || r.revision !== q.revision ||
       typeof r.repeated !== "boolean" || typeof r.supportExposed !== "boolean" ||
       typeof r.wrongAttempts !== "number" || !Number.isInteger(r.wrongAttempts) ||
@@ -163,7 +193,8 @@ export function isUnitSave(value: unknown): value is UnitSave {
       r.supportExposed !== (visited && (q.phase === "practice" || r.hintLevel !== 0)) ||
       (visited && !seen.has(q.id)) || (!visited && (r.repeated || r.hintLevel !== 0))) return false;
     if (r.firstAnswer === null) return !correct && r.wrongAttempts === 0;
-    return visited && object(r.firstAnswer) && isNumeral(r.firstAnswer.value) &&
+    return visited && object(r.firstAnswer) && typeof r.firstAnswer.value === "string" &&
+      unit.parseAnswer(r.firstAnswer.value) === r.firstAnswer.value &&
       r.firstAnswer.correct === (r.firstAnswer.value === q.answer) &&
       (r.firstAnswer.correct ? correct && r.wrongAttempts === 0 : r.wrongAttempts > 0);
   });

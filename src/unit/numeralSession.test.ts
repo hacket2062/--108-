@@ -1,8 +1,9 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { COMPARISON_UNIT } from "./comparisonContent";
 import { QUESTIONS } from "./numeralContent";
 import { applyUnitAction, isUnitSave, normalizeDigits, startUnit, summarize, type UnitSave } from "./numeralSession";
-import { persistUnit, readUnit, UNIT_BACKUP_KEY, UNIT_SAVE_KEY } from "./numeralStorage";
+import { COMPARISON_STORAGE, persistUnit, readUnit, UNIT_BACKUP_KEY, UNIT_SAVE_KEY } from "./numeralStorage";
 
 function answer(save: UnitSave, value: string) {
   return applyUnitAction(applyUnitAction(save, { type: "draft", value }), { type: "submit" });
@@ -108,4 +109,63 @@ test("require expected primary, verify backup and primary reads, and preserve un
   storage.setItem(UNIT_SAVE_KEY, unknown);
   assert.throws(() => persistUnit(storage, unknown, next), /版本/);
   assert.equal(storage.getItem(UNIT_SAVE_KEY), unknown);
+});
+
+test("comparison requires every checked relation and distinguishes unaided transfer from hinted and repeated answers", () => {
+  const unit = COMPARISON_UNIT;
+  const answers = new Set<string>();
+  function run(previous: UnitSave | null, runId: string, hint = false) {
+    let save = startUnit(previous, runId, unit);
+    for (const [index, question] of unit.questions.entries()) {
+      const [a, b] = question.pair;
+      assert.ok(question.pair.every(value => Number.isInteger(value) && value > 0 && value < 100000000));
+      assert.equal(question.answer, a === b ? "=" : a < b ? "<" : ">");
+      answers.add(question.answer);
+      assert.equal(save.questionId, question.id);
+      assert.equal(save.records[index].supportExposed, question.phase === "practice");
+      assert.equal(applyUnitAction(save, { type: "confirm" }, unit), save);
+      if (hint && index === 4) save = applyUnitAction(save, { type: "hint" }, unit);
+      const malformed = applyUnitAction(save, { type: "draft", value: "3052000" }, unit);
+      assert.equal(applyUnitAction(malformed, { type: "submit" }, unit), malformed);
+      save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+      save = applyUnitAction(save, { type: "submit" }, unit);
+      assert.equal(save.phase, "review");
+      assert.ok(isUnitSave(JSON.parse(JSON.stringify(save)), unit));
+      assert.equal(applyUnitAction(save, { type: "submit" }, unit), save);
+      save = applyUnitAction(save, { type: "confirm" }, unit);
+      assert.equal(save.phase === "summary", index === unit.questions.length - 1);
+      assert.ok(isUnitSave(save, unit));
+    }
+    return save;
+  }
+  const first = run(null, "compare-1", true);
+  assert.deepEqual([...answers].sort(), ["<", "=", ">"]);
+  assert.equal(summarize(first, unit).practice, 3);
+  assert.equal(summarize(first, unit).independent, 1);
+  assert.equal(summarize(first, unit).hinted, 1);
+  const repeated = summarize(run(first, "compare-2"), unit);
+  assert.equal(repeated.repeated, 5);
+  assert.equal(repeated.independent, 0);
+});
+
+test("comparison storage cannot overwrite writing progress and rejects a writing save in its own slot", () => {
+  const data = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); },
+  };
+  const written = persistUnit(storage, null, startUnit(null, "writing"));
+  const scope = COMPARISON_STORAGE;
+  const compare = startUnit(null, "compare", scope.unit);
+  const first = persistUnit(storage, null, compare, scope);
+  const chosen = applyUnitAction(compare, { type: "draft", value: "<" }, scope.unit);
+  assert.throws(() => persistUnit(storage, null, chosen, scope), /分頁/);
+  const second = persistUnit(storage, first.raw, chosen, scope);
+  assert.deepEqual(readUnit(storage, scope), second);
+  assert.equal(storage.getItem(scope.backupKey), first.raw);
+  assert.deepEqual(readUnit(storage), written);
+  assert.throws(() => persistUnit(storage, second.raw, written.save!, scope), /進度資料/);
+  storage.setItem(scope.key, written.raw!);
+  assert.throws(() => readUnit(storage, scope), /版本/);
+  assert.equal(storage.getItem(scope.key), written.raw);
 });

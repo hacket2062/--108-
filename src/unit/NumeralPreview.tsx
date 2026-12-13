@@ -5,6 +5,7 @@ import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { ANGLE_UNIT } from "./angleContent";
 import { AngleBoard } from "./AngleControls";
 import { DIVISION_UNIT } from "./divisionContent";
+import { DECIMAL_UNIT } from "./decimalContent";
 import { DISTANCE_UNIT } from "./distanceContent";
 import { DistanceBoard } from "./DistanceControls";
 import { DivisionAnswer, DivisionFields } from "./DivisionControls";
@@ -13,6 +14,8 @@ import { ArithmeticAnswer, ArithmeticBoard } from "./ArithmeticControls";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./ComparisonControls";
 import { ReadingAnswer, ReadingChoices, ReadingPrompt } from "./ReadingControls";
+import { TRIANGLE_UNIT, triangleAnswerLabel } from "./triangleContent";
+import { TriangleBoard, TriangleChoices } from "./TriangleControls";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { MultiplicationAnswer, MultiplicationBoard } from "./MultiplicationControls";
 import { MATH_PREVIEWS, type MathPreviewMode } from "./mathPreviewCatalog";
@@ -82,6 +85,20 @@ const exercises = {
     invalid: "請輸入公尺數，只填數字。",
     retry: "再試一次。先把整公里換成公尺，再依題意合計或求差。",
     download: "zhiguang-distance-preview.json",
+  },
+  triangle: {
+    practiceLabel: "圖板分類練習",
+    intro: "看圖板的三個邊長，再從施工單與拼板的資料分組。",
+    invalid: "請先選一種邊長關係。",
+    retry: "再試一次。比一比三個數字，看看有幾個一樣長。",
+    download: "zhiguang-triangle-preview.json",
+  },
+  decimal: {
+    practiceLabel: "小數位值練習",
+    intro: "先練習十分位、百分位和小數點對齊，再自己算出生活情境的小數加減。",
+    invalid: "請輸入小數，例如 2.07，小數最多兩位。",
+    retry: "再試一次。確認十分位和百分位，做加減時記得對齊小數點。",
+    download: "zhiguang-decimal-preview.json",
   },
 } satisfies Record<MathPreviewMode, {
   practiceLabel: string; intro: string; invalid: string; retry: string; download: string;
@@ -293,9 +310,16 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const division = mode === "division" ? DIVISION_UNIT.questions[index] : undefined;
   const angle = mode === "angle" ? ANGLE_UNIT.questions[index] : undefined;
   const distance = mode === "distance" ? DISTANCE_UNIT.questions[index] : undefined;
-  const writtenOperands = calculation?.operands ?? multiplication?.factors ?? division?.operands;
-  const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide);
-  const writtenOperation: WrittenOperation = calculation?.operation ?? (division ? "÷" : "×");
+  const triangle = mode === "triangle" ? TRIANGLE_UNIT.questions[index] : undefined;
+  const decimal = mode === "decimal" ? DECIMAL_UNIT.questions[index] : undefined;
+  const decimalCalculation = decimal?.calculation;
+  const decimalOperands = decimalCalculation?.hundredths;
+  const writtenOperands = decimalOperands
+    ? [decimalOperands[0] / 100, decimalOperands[1] / 100] as const
+    : calculation?.operands ?? multiplication?.factors ?? division?.operands;
+  const showTriangle = triangle?.phase === "practice";
+  const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide || showTriangle || decimal?.places);
+  const writtenOperation: WrittenOperation = decimalCalculation?.operation ?? calculation?.operation ?? (division ? "÷" : "×");
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
   const practiceCount = unit.questions.filter(item => item.phase === "practice").length;
@@ -349,7 +373,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               <p>{exercise.intro}</p>
               <p className="text-sm text-[#37526d]">
                 {mode === "angle" ? "練習量出 0° 到 180° 的角。"
-                  : mode === "distance" ? "每題都用公尺作答。" : "範圍是 0 到 99,999,999。"}
+                  : mode === "distance" ? "每題都用公尺作答。"
+                  : mode === "triangle" ? "依照題目給的邊長分組。"
+                  : mode === "decimal" ? "小數最多寫到百分位。" : "範圍是 0 到 99,999,999。"}
                 進度存在這個瀏覽器。
               </p>
               <button className={primary} disabled={busy} onClick={() => begin()}>
@@ -396,6 +422,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 {mode === "division" && (
                   <a className={secondary} href={MATH_PREVIEWS.distance.path}>挑戰路線里程</a>
                 )}
+                {mode === "distance" && <a className={secondary} href={MATH_PREVIEWS.triangle.path}>挑戰三角旗分類</a>}
+                {mode === "triangle" && <a className={secondary} href={MATH_PREVIEWS.decimal.path}>挑戰小數刻度</a>}
               </div>
             </div>
           ) : question && record && save ? (
@@ -422,6 +450,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     : division ? <DivisionAnswer operands={division.operands} answer={division.answer} />
                     : angle ? <p className="font-bold">正確角度 <span className="font-math">{angle.answer}°</span></p>
                     : distance ? <p className="font-bold">正確距離 <span className="font-math">{Number(distance.answer).toLocaleString("zh-TW")} 公尺</span></p>
+                    : triangle ? <p className="font-bold">{triangleAnswerLabel(triangle.answer)}</p>
+                    : decimal ? <p className="font-bold">正確答案 <span className="font-math">{decimal.answer}{decimalCalculation && " 公尺"}</span></p>
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -439,11 +469,24 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                   <div className={hasWorkspace ? "calculation-workspace" : undefined}>
                     {angle && <AngleBoard key={question.id} question={angle} />}
                     {distance?.guide && <DistanceBoard key={question.id} guide={distance.guide} />}
+                    {showTriangle && <TriangleBoard sides={triangle.sides} />}
+                    {decimal?.places && (
+                      <section aria-label="小數位值表" className="rounded-xl border border-[#b9c8d7] bg-[#f6f9fd] p-3">
+                        <p className="mb-2 font-bold">小數位值表</p>
+                        <dl className="flex flex-wrap gap-x-3 gap-y-2">
+                          {["個位", "十分位", "百分位"].map((name, index) => (
+                            <div key={name} className="rounded-lg bg-white px-2 py-1">
+                              <dt>{name}</dt><dd className="font-math font-bold">{decimal.places?.[index]}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </section>
+                    )}
                     {writtenOperands && (
                       <div className="min-w-0 space-y-2">
                         {question.phase === "practice" || record.writtenCalculationShown ? (
                           <WrittenCalculation key={question.id} operation={writtenOperation} operands={writtenOperands}
-                            draft={draft} focusZoom={record.writtenCalculationShown} />
+                             draft={draft} focusZoom={record.writtenCalculationShown} decimal={Boolean(decimalCalculation)} />
                         ) : (
                           <button type="button" className={secondary} disabled={busy}
                             onClick={() => perform(update({ type: "show-calculation" }))}>
@@ -464,17 +507,19 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     <form className="min-w-0 space-y-3" noValidate onSubmit={submit}>
                       {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
                         : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} />
-                        : division ? <DivisionFields draft={draft} disabled={busy} onChange={changeDraft} /> : (
+                         : division ? <DivisionFields draft={draft} disabled={busy} onChange={changeDraft} />
+                         : triangle ? <TriangleChoices value={draft} disabled={busy} onChange={changeDraft} /> : (
                         <>
                           <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
-                          <input id="numeral-answer" type="text" inputMode="numeric" autoComplete="off"
+                           <input id="numeral-answer" type="text" inputMode={decimal ? "decimal" : "numeric"} autoComplete="off"
                             spellCheck={false} maxLength={MAX_DRAFT_LENGTH} value={draft}
                             aria-describedby="numeral-format numeral-feedback" disabled={busy}
                             className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
                             onChange={event => changeDraft(event.target.value)} />
                           <p id="numeral-format" className="text-sm text-[#37526d]">
                           {angle ? "只填度數，不加 ° 符號。"
-                            : distance ? "只填公尺數。" : <>直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</>}
+                            : distance ? "只填公尺數。"
+                            : decimal ? "直接填小數，例如 2.07。" : <>直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</>}
                         </p>
                         </>
                       )}

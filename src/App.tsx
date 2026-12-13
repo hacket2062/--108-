@@ -59,7 +59,7 @@ async function underSaveLock(
     throw Error("此瀏覽器不支援安全的多分頁存檔，請更新瀏覽器。");
   return navigator.locks.request(SAVE_KEY, fn);
 }
-export default function App() {
+export default function App({ unitLabHref }: { unitLabHref?: string }) {
   const [loaded] = useState(() => loadSaveData());
   const [state, dispatch] = useReducer(
     sessionReducer,
@@ -293,6 +293,7 @@ export default function App() {
       )}
       {state.screen === "title" && (
         <StartScreen
+          unitLabHref={unitLabHref}
           saveData={save}
           onStartDemo={start}
           onResumeBattle={() => {

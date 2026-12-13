@@ -85,12 +85,22 @@ async function confirm(page) {
 }
 try {
   await mkdir(".audit/screenshots", { recursive: true });
-  await run("default build and preview home omit the draft route", async page => {
-    for (const url of [normal + "/", normal + route, preview + "/"]) {
+  await run("the local main page links to the latest lab without opening a production entry", async page => {
+    const labLink = page.getByRole("link", { name: "進入四上學園試玩室", exact: true });
+    for (const url of [normal + "/", normal + route]) {
       await page.goto(url);
       await page.locator("[data-start]").waitFor();
       assert.equal(await page.getByRole("heading", { name: "星庫寫數練習" }).count(), 0);
+      assert.equal(await labLink.count(), 0);
     }
+    await page.goto(preview + "/");
+    await page.locator("[data-start]").waitFor();
+    await labLink.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("heading", { name: "學園試玩室", exact: true }).waitFor();
+    await page.getByText(/^四上四科 · \d+ 組練習$/).waitFor();
+    await page.getByRole("link", { name: /星庫整數乘法/ }).waitFor();
+    await page.getByRole("link", { name: /雨水帶走多少土/ }).waitFor();
   });
 
   await run("early demo victory, four required questions, reload, duplicates and legacy save isolation", async page => {

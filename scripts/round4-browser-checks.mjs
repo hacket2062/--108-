@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
+const normal = process.env.BASE_URL ?? "http://127.0.0.1:4174";
+const preview = process.env.UNIT_PREVIEW_ORIGIN ?? "http://127.0.0.1:4176";
+const route = "/unit-preview";
+const unitKey = "zhiguang_108_unit_preview_v1";
+const oldKey = "zhiguang_108_khs_r1_save_v1";
+const results = [];
+const errors = [];
+const outside = [];
+const allowed = new Set([new URL(normal).origin, new URL(preview).origin]);
+const answers = ["3052000", "40080060", "10060800", "20070040"];
+
+function watch(page) {
+  page.setDefaultTimeout(7000);
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => {
+    if (!allowed.has(new URL(request.url()).origin)) outside.push(request.url());
+  });
+  return page;
+}
+async function run(name, test, viewport = { width: 390, height: 844 }) {
+  const context = await browser.newContext({ viewport });
+  try {
+    await test(watch(await context.newPage()), context);
+    results.push({ name, ok: true });
+    console.log("PASS", name);
+  } catch (error) {
+    results.push({ name, ok: false, error: String(error) });
+    console.error("FAIL", name, error);
+  } finally {
+    await context.close();
+  }
+}
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const answerBox = page => page.getByRole("textbox", { name: "你的答案" });
+const loadUnit = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), unitKey);
+async function begin(page) {
+  await page.goto(preview + route);
+  await button(page, "開始練習").click();
+  await answerBox(page).waitFor();
+}
+async function saved(page, check) {
+  await page.waitForFunction(([key, expectation]) => {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value && Object.entries(expectation).every(([field, expected]) => value[field] === expected);
+  }, [unitKey, check]);
+}
+async function submit(page, value) {
+  await answerBox(page).fill(value);
+  await button(page, "送出答案").click();
+  await button(page, "看完解析，繼續").waitFor();
+}
+async function confirm(page) {
+  await button(page, "看完解析，繼續").click();
+}
+try {
+  await run("default build and preview home omit the draft route", async page => {
+    for (const url of [normal + "/", normal + route, preview + "/"]) {
+      await page.goto(url);
+      await page.locator("[data-start]").waitFor();
+      assert.equal(await page.getByRole("heading", { name: "星庫寫數練習" }).count(), 0);
+    }
+  });
+
+  await run("early demo victory, four required questions, reload, duplicates and legacy save isolation", async page => {
+    await page.goto(preview);
+    await page.locator("[data-start]").click();
+    await button(page, "了解，開始陪同試玩").click();
+    for (const [i, action] of ["進攻", "防護", "進攻", "進攻"].entries()) {
+      await page.getByRole("button", { name: new RegExp(action + ".*" + (action === "進攻" ? 1 : 2)) }).click();
+      await page.getByRole("button", { name: new RegExp("選項 " + ["B", "A", "C", "B"][i] + "：") }).click();
+      await page.getByTestId("continue-turn").click();
+    }
+    await page.waitForFunction(() => document.body.dataset.state === "gameover");
+    const captureLegacy = () => page.evaluate(key => [localStorage.getItem(key), localStorage.getItem(key + "_last_good")], oldKey);
+    const before = await captureLegacy();
+    assert.equal(JSON.parse(before[0]).bestTurns, 4);
+    assert.ok(before[1]);
+    await begin(page);
+    await page.getByRole("region", { name: "位值盤" }).waitFor();
+    await answerBox(page).fill("3,052,000");
+    await button(page, "送出答案").click();
+    await page.getByText(/請填入 1 到 8 個數字/).waitFor();
+    assert.equal((await loadUnit(page)).records[0].firstAnswer, null);
+
+    await submit(page, "　３０５２０００　");
+    await page.reload();
+    await button(page, "繼續練習").click();
+    await button(page, "看完解析，繼續").evaluate(element => { element.click(); element.click(); });
+    await answerBox(page).waitFor();
+    const second = (await loadUnit(page)).questionId;
+    assert.match(second, /draft-02$/);
+    await submit(page, answers[1]);
+    await confirm(page);
+    await answerBox(page).waitFor();
+    assert.equal(await page.getByRole("region", { name: "位值盤" }).count(), 0);
+    assert.match((await loadUnit(page)).questionId, /transfer-01$/);
+
+    await answerBox(page).fill("10060080");
+    await button(page, "送出答案").click();
+    await page.getByText(/再試一次/).waitFor();
+    await button(page, "看提示").click();
+    await page.getByText(/在心裡把/).waitFor();
+    await answerBox(page).fill("1006");
+    await saved(page, { draft: "1006" });
+    await button(page, "存檔休息").click();
+    await page.reload();
+    await button(page, "繼續練習").click();
+    assert.equal(await answerBox(page).inputValue(), "1006");
+    assert.match(await page.getByText(/在心裡把/).textContent(), /提示/);
+    assert.equal((await loadUnit(page)).records[2].wrongAttempts, 1);
+    await submit(page, answers[2]);
+    await confirm(page);
+    await answerBox(page).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "本次練習完成" }).count(), 0);
+    await submit(page, answers[3]);
+    await confirm(page);
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /1／2/);
+    assert.deepEqual(await captureLegacy(), before);
+    await page.reload();
+    await button(page, "查看上次結果").click();
+    await button(page, "再練一次").click();
+    await page.getByText(/複習題/).waitFor();
+    assert.equal((await loadUnit(page)).records[0].repeated, true);
+  });
+
+  await run("quota and incompatible save failures preserve source and offer export", async page => {
+    await page.goto(preview + route);
+    const incompatible = JSON.stringify({ schemaVersion: 999 });
+    await page.evaluate(([key, raw]) => localStorage.setItem(key, raw), [unitKey, incompatible]);
+    await page.reload();
+    await page.getByRole("alert").waitFor();
+    assert.match(await page.getByRole("alert").textContent(), /版本/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), unitKey), incompatible);
+    const download = page.waitForEvent("download");
+    await button(page, "匯出進度").click();
+    assert.equal((await download).suggestedFilename(), "zhiguang-numeral-preview.json");
+    await page.evaluate(key => localStorage.removeItem(key), unitKey);
+    await page.reload();
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => { throw new DOMException("quota", "QuotaExceededError"); };
+    });
+    await button(page, "開始練習").click();
+    await page.getByRole("alert").waitFor();
+    assert.match(await page.getByRole("alert").textContent(), /無法儲存/);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), unitKey), null);
+  });
+
+  await run("two tabs preserve the latest write and reload the correct input", async (page, context) => {
+    await begin(page);
+    const other = watch(await context.newPage());
+    await other.goto(preview + route);
+    await button(other, "繼續練習").click();
+    await answerBox(page).fill("305");
+    await saved(page, { draft: "305" });
+    await other.getByRole("alert").waitFor();
+    assert.match(await other.getByRole("alert").textContent(), /另一個分頁/);
+    await button(other, "重新載入").click();
+    await button(other, "繼續練習").click();
+    assert.equal(await answerBox(other).inputValue(), "305");
+  });
+
+  for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {
+    await run("layout and keyboard " + width + "px at " + scale * 100 + "% text", async page => {
+      await begin(page);
+      if (scale === 2) await page.evaluate(() => { document.documentElement.style.fontSize = "36px"; });
+      const assertLayout = async () => {
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        for (const rect of await page.getByRole("button").evaluateAll(elements =>
+          elements.filter(element => element.getClientRects().length).map(element => element.getBoundingClientRect().toJSON()))) {
+          assert.ok(rect.width >= 44 && rect.height >= 44);
+        }
+      };
+      await assertLayout();
+      await answerBox(page).fill(answers[0]);
+      await answerBox(page).press("Enter");
+      const next = button(page, "看完解析，繼續");
+      await next.waitFor();
+      await assertLayout();
+      await next.focus();
+      await next.press("Enter");
+      await answerBox(page).waitFor();
+      await submit(page, answers[1]);
+      await confirm(page);
+      await answerBox(page).waitFor();
+      await assertLayout();
+      if (width === 390 && scale === 1) await page.screenshot({ path: ".audit/screenshots/round4-transfer.png", fullPage: true });
+    }, { width, height: 844 });
+  }
+} finally {
+  await browser.close();
+  await mkdir(".audit", { recursive: true });
+  await writeFile(".audit/round4-browser-results.json", JSON.stringify({ results, pageErrors: errors, externalRequests: outside }, null, 2));
+}
+
+assert.equal(errors.length, 0, errors.join("\n"));
+assert.equal(outside.length, 0, outside.join("\n"));
+assert.ok(results.every(result => result.ok), "Some browser scenarios failed");

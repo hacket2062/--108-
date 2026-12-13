@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "test": "node scripts/test.mjs",
-    "test:browser": "node scripts/browser-checks.mjs"
+    "test:browser": "node scripts/browser-checks.mjs",
+    "dev:unit": "vite --mode unit-preview --host 127.0.0.1 --port 4176 --strictPort",
+    "build:unit": "vite build --mode unit-preview --outDir .audit/unit-preview-dist",
+    "preview:unit": "vite preview --outDir .audit/unit-preview-dist --host 127.0.0.1 --port 4176 --strictPort",
+    "test:browser:unit": "node scripts/round4-browser-checks.mjs"
   },
   "dependencies": {
     "lucide-react": "0.575.0",

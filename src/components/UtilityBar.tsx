@@ -30,7 +30,7 @@ export const UtilityBar: React.FC<UtilityBarProps> = ({
 
   return (
     <div
-      className="flex items-center justify-between gap-2 border-b border-[#D8E1EC] bg-[#FFFDF7] px-3 py-1.5 sm:px-5 sm:py-2"
+      className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8E1EC] bg-[#FFFDF7] px-3 py-1.5 sm:px-5 sm:py-2"
       role="region"
       aria-label="顯示與保存控制"
     >

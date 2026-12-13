@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
-import { CURRICULUM_POLICY, CURRICULUM_RECORDS } from '../config/curriculum';
+import { Modal } from "./Modal";
+import React, { useEffect } from "react";
+import { X } from "lucide-react";
+import { CURRICULUM_POLICY, CURRICULUM_RECORDS } from "../config/curriculum";
 
 interface CurriculumModalProps {
   onClose: () => void;
@@ -9,32 +10,23 @@ interface CurriculumModalProps {
 /**
  * 開發管理與教材核對資訊檢視（不把待核對空關卡放到孩子地圖上，統一收錄於此表查核）
  */
-export const CurriculumModal: React.FC<CurriculumModalProps> = ({ onClose }) => {
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+export const CurriculumModal: React.FC<CurriculumModalProps> = ({
+  onClose,
+}) => {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F1E33]/55 p-3 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="curriculum-modal-title"
-    >
+    <Modal titleId="curriculum-modal-title" onClose={onClose}>
       <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border-2 border-[#D4C5A2] bg-[#FFFDF7] shadow-xl">
         <div className="flex items-center justify-between gap-4 border-b border-[#E6DFCE] px-5 py-4">
           <div>
-            <h2 id="curriculum-modal-title" className="text-lg font-black text-[#172B44]">
+            <h2
+              id="curriculum-modal-title"
+              className="text-lg font-black text-[#172B44]"
+            >
               康軒優先教材版本與核對狀態表（開發管理檢視）
             </h2>
             <p className="mt-0.5 text-xs text-[#627D98]">
-              同步保存於專案根目錄 curriculum-manifest.json 與 src/config/curriculum.ts
+              同步保存於專案根目錄 curriculum-manifest.json 與
+              src/config/curriculum.ts
             </p>
           </div>
           <button
@@ -75,13 +67,19 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({ onClose }) => 
               <tbody className="divide-y divide-[#E2E8F0] text-[#334E68]">
                 {CURRICULUM_RECORDS.map((row) => (
                   <tr key={row.id} className="hover:bg-[#F8FAFC]">
-                    <td className="px-3 py-2.5 whitespace-nowrap">{row.academicYear}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {row.academicYear}
+                    </td>
                     <td className="px-3 py-2.5 font-bold text-[#172B44] whitespace-nowrap">
                       {row.publisher}
                     </td>
-                    <td className="px-3 py-2.5 font-bold whitespace-nowrap">{row.subject}</td>
+                    <td className="px-3 py-2.5 font-bold whitespace-nowrap">
+                      {row.subject}
+                    </td>
                     <td className="px-3 py-2.5">{row.series}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">{row.volume}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {row.volume}
+                    </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       {row.grade}年級{row.semester}
                     </td>
@@ -108,6 +106,6 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({ onClose }) => 
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

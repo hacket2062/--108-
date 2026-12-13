@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+.audit/
+.prepare-local-tools.py
+.snapshot-assets.py

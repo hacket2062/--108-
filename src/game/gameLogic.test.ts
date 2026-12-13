@@ -1,34 +1,44 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import test from "node:test";
+import assert from "node:assert/strict";
+import manifest from "../../curriculum-manifest.json";
 import {
   CURRICULUM_RECORDS,
-  CURRICULUM_POLICY,
-  getPlayableStages,
-  SUBJECTS,
+  PLAYABLE_STAGES,
   TERM_ROADMAP,
-} from '../config/curriculum';
-import { DEMO_TUTORIAL_QUESTIONS, getQuestionByIndex } from '../data/questions';
-import { gradeAnswer, requestHint } from './grading';
+  getPlayableStages,
+} from "../config/curriculum";
 import {
-  computeFirstTryRate,
+  DEMO_TUTORIAL_QUESTIONS as questions,
+  getQuestionByIndex,
+} from "../data/questions";
+import { gradeAnswer, isSameFraction, requestHint } from "./grading";
+import {
   createInitialBattleState,
-  ENEMY_MAX_HP,
-  PLAYER_ATTACK_DAMAGE,
-  PLAYER_DEFEND_SHIELD,
   resolveTurn,
-} from './battle';
+  MAX_BATTLE_TURNS,
+  computeFirstTryRate,
+} from "./battle";
 import {
-  clearAllSaveData,
+  feedbackFor,
+  initialSession,
+  sessionReducer,
+  type Session,
+} from "./session";
+import {
+  archiveAndReset,
+  BACKUP_KEY,
   DEFAULT_SAVE,
+  isValidSave,
   loadSaveData,
+  SAVE_KEY,
   saveWithVerification,
-  StorageLike,
-} from '../storage/saveManager';
-
-function createMemoryStorage(): StorageLike {
+  type StorageLike,
+} from "../storage/saveManager";
+const now = "2026-12-13T00:00:00.000Z";
+function memory() {
   const map = new Map<string, string>();
-  return {
-    getItem: (k) => (map.has(k) ? map.get(k)! : null),
+  const storage: StorageLike = {
+    getItem: (k) => map.get(k) ?? null,
     setItem: (k, v) => {
       map.set(k, v);
     },
@@ -36,195 +46,301 @@ function createMemoryStorage(): StorageLike {
       map.delete(k);
     },
   };
+  return { map, storage };
 }
-
-test('curriculum config enforces Kang Hsuan publisher and no fabricated official units', () => {
-  assert.equal(CURRICULUM_POLICY.publisher, '康軒');
-  assert.equal(TERM_ROADMAP.length, 6);
-  assert.equal(TERM_ROADMAP[0].id, 'g4-s1');
-  assert.equal(TERM_ROADMAP[0].isActiveInCurrentPhase, true);
+function start(): Session {
+  return sessionReducer(initialSession({ ...DEFAULT_SAVE }), {
+    type: "start",
+    runId: "test-run",
+    now,
+  });
+}
+function answer(s: Session, action: "attack" | "defend" = "attack"): Session {
+  s = sessionReducer(s, { type: "action", action });
+  const q = getQuestionByIndex(s.save.activeBattle!.questionIndex);
+  return sessionReducer(s, {
+    type: "answer",
+    id: q.options.find((o) => isSameFraction(o.value, q.answer))!.id,
+  });
+}
+function turn(s: Session, action: "attack" | "defend" = "attack"): Session {
+  return sessionReducer(answer(s, action), { type: "continue", now });
+}
+test("equivalent fractions, zero and invalid numeric values", () => {
   assert.equal(
-    TERM_ROADMAP.slice(1).every((t) => !t.isActiveInCurrentPhase),
-    true
+    isSameFraction(
+      { numerator: 1, denominator: 2 },
+      { numerator: 3, denominator: 6 },
+    ),
+    true,
   );
-
-  assert.deepEqual(
-    SUBJECTS.map((s) => s.name),
-    ['數學', '國語', '英語', '自然']
+  assert.equal(
+    isSameFraction(
+      { numerator: 0, denominator: 4 },
+      { numerator: 0, denominator: 7 },
+    ),
+    true,
   );
-
-  // Only math has a playable demo stage in G4S1; no empty stages for other subjects
-  assert.equal(getPlayableStages('g4-s1', 'math').length, 1);
-  assert.equal(getPlayableStages('g4-s1', 'math')[0].isAlignedToTextbook, false);
-  assert.equal(getPlayableStages('g4-s1', 'chinese').length, 0);
-  assert.equal(getPlayableStages('g4-s1', 'english').length, 0);
-  assert.equal(getPlayableStages('g4-s1', 'science').length, 0);
-
-  // Every curriculum record must include required governance fields
-  for (const rec of CURRICULUM_RECORDS) {
-    assert.equal(rec.publisher, '康軒');
-    assert.equal(rec.academicYear, '待核對');
-    assert.ok(rec.unit.includes('待核對'));
-    assert.ok(rec.verificationStatus.length > 0);
+  for (const v of [
+    { numerator: 1, denominator: 0 },
+    { numerator: NaN, denominator: 6 },
+    { numerator: Infinity, denominator: 6 },
+    { numerator: 1.2, denominator: 6 },
+    { numerator: -1, denominator: 6 },
+  ])
+    assert.equal(isSameFraction(v, questions[0].answer), false);
+});
+test("every draft has consistent math, unique IDs, and exactly one correct choice", () => {
+  assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
+  for (const q of questions) {
+    assert.equal(q.reviewStatus, "original_draft_pending_review");
+    assert.equal(q.answer.numerator, q.startNumerator - q.usedNumerator);
+    assert.equal(q.answer.denominator, q.denominator);
+    assert.equal(new Set(q.options.map((o) => o.id)).size, 4);
+    assert.equal(
+      q.options.filter((o) => isSameFraction(o.value, q.answer)).length,
+      1,
+    );
+    assert.equal(q.hints.length, 3);
+  }
+  for (const i of [-1, NaN, Infinity, 1.5])
+    assert.throws(() => getQuestionByIndex(i));
+  assert.equal(getQuestionByIndex(5), questions[0]);
+});
+test("hint escalation cannot downgrade, and wrong answers do not damage HP", () => {
+  let s = start();
+  s = sessionReducer(s, { type: "hint" });
+  s = sessionReducer(s, { type: "hint" });
+  s = sessionReducer(s, { type: "hint" });
+  s = sessionReducer(s, { type: "action", action: "attack" });
+  s = sessionReducer(s, { type: "answer", id: "A" });
+  assert.equal(s.save.activeBattle!.hintLevel, 3);
+  assert.equal(s.save.activeBattle!.battle.playerHp, 100);
+  assert.equal(s.save.activeBattle!.battle.turn, 1);
+  assert.equal(
+    gradeAnswer(questions[0], { numerator: 2, denominator: 6 }, 0, 3).hintLevel,
+    3,
+  );
+  assert.equal(requestHint(questions[0], 3).hpPenalty, 0);
+});
+test("correct explanation is a persisted phase; duplicate answers and continue settle once", () => {
+  let s = answer(start());
+  assert.equal(s.save.activeBattle!.phase, "review");
+  assert.equal(s.save.activeBattle!.battle.turn, 1);
+  assert.equal(feedbackFor(s.save.activeBattle)?.isCorrect, true);
+  assert.equal(sessionReducer(s, { type: "answer", id: "B" }), s);
+  const m = memory();
+  assert.equal(saveWithVerification(s.save, m.storage).ok, true);
+  const resumed = sessionReducer(initialSession(loadSaveData(m.storage).data), {
+    type: "resume",
+  });
+  assert.equal(resumed.save.activeBattle!.phase, "review");
+  s = sessionReducer(resumed, { type: "continue", now });
+  assert.equal(s.save.activeBattle!.battle.turn, 2);
+  assert.equal(sessionReducer(s, { type: "continue", now }), s);
+});
+test("preferences survive review and settlement; hints exclude a turn from unassisted metric", () => {
+  let s = start();
+  s = sessionReducer(s, { type: "hint" });
+  s = answer(s);
+  s = sessionReducer(s, { type: "mute" });
+  s = sessionReducer(s, { type: "font", scale: "lg" });
+  s = sessionReducer(s, { type: "continue", now });
+  assert.equal(s.save.muted, false);
+  assert.equal(s.save.fontScale, "lg");
+  assert.equal(s.save.activeBattle!.battle.firstTryCorrect, 0);
+  assert.equal(computeFirstTryRate(s.save.activeBattle!.battle), 0);
+});
+test("guards expire each turn, repeated attack loses, observing heavy attack can win", () => {
+  let b = createInitialBattleState(undefined, "a");
+  b = resolveTurn(b, "attack");
+  b = resolveTurn(b, "attack");
+  assert.equal(b.status, "defeat");
+  b = createInitialBattleState(undefined, "b");
+  for (const a of ["attack", "defend", "attack", "attack"] as const)
+    b = resolveTurn(b, a);
+  assert.equal(b.status, "victory");
+  assert.equal(b.playerHp, 65);
+  assert.equal(b.turn, 4);
+  assert.equal(b.playerShield, 0);
+  assert.equal(resolveTurn(b, "attack"), b);
+  b = createInitialBattleState(undefined, "c");
+  for (let i = 0; i < MAX_BATTLE_TURNS; i++) b = resolveTurn(b, "defend");
+  assert.equal(b.status, "defeat");
+  assert.equal(b.endReason, "turn_limit");
+  assert.equal(b.playerHp, 60);
+  assert.equal(b.playerShield, 0);
+});
+test("terminal settlement counts a clear only once, including duplicate events", () => {
+  let s = start();
+  for (const action of ["attack", "defend", "attack", "attack"] as const)
+    s = turn(s, action);
+  assert.equal(s.screen, "result");
+  assert.equal(s.save.clearCount, 1);
+  assert.equal(s.save.bestTurns, 4);
+  assert.equal(s.save.activeBattle, null);
+  assert.equal(sessionReducer(s, { type: "continue", now }), s);
+  assert.equal(sessionReducer(s, { type: "answer", id: "B" }), s);
+});
+test("paused state blocks edits; exit/resume preserves review", () => {
+  let s = answer(start());
+  s = sessionReducer(s, { type: "pause", paused: true });
+  assert.equal(sessionReducer(s, { type: "continue", now }), s);
+  assert.equal(sessionReducer(s, { type: "cell", index: 0 }), s);
+  s = sessionReducer(s, { type: "exit", screen: "map" });
+  s = sessionReducer(s, { type: "resume" });
+  assert.equal(s.save.activeBattle!.phase, "review");
+  assert.equal(s.save.activeBattle!.isPaused, false);
+});
+test("all emitted gameplay saves validate, including a full victory and hint flow", () => {
+  let s = start();
+  assert.equal(isValidSave(s.save), true);
+  for (const action of ["attack", "defend", "attack", "attack"] as const) {
+    s = sessionReducer(s, { type: "hint" });
+    assert.equal(isValidSave(s.save), true);
+    s = answer(s, action);
+    assert.equal(isValidSave(s.save), true);
+    s = sessionReducer(s, { type: "continue", now });
+    assert.equal(isValidSave(s.save), true);
   }
 });
-
-test('grading never deducts HP on wrong answers and escalates hints 1 -> 2 -> 3', () => {
-  const q = DEMO_TUTORIAL_QUESTIONS[0];
-  const wrongOpt = q.options.find((o) => o.value.numerator !== q.answer.numerator)!;
-
-  const r1 = gradeAnswer(q, wrongOpt.value, 0);
-  assert.equal(r1.isCorrect, false);
-  assert.equal(r1.hintLevel, 1);
-  assert.equal(r1.hpPenalty, 0);
-  assert.equal(r1.message, q.hints[0]);
-
-  const r2 = gradeAnswer(q, wrongOpt.value, 1);
-  assert.equal(r2.isCorrect, false);
-  assert.equal(r2.hintLevel, 2);
-  assert.equal(r2.hpPenalty, 0);
-  assert.equal(r2.message, q.hints[1]);
-
-  const r3 = gradeAnswer(q, wrongOpt.value, 2);
-  assert.equal(r3.isCorrect, false);
-  assert.equal(r3.hintLevel, 3);
-  assert.equal(r3.hpPenalty, 0);
-  assert.equal(r3.message, q.hints[2]);
-
-  const r4 = gradeAnswer(q, wrongOpt.value, 5);
-  assert.equal(r4.hintLevel, 3);
-
-  const ok = gradeAnswer(q, q.answer, 2);
-  assert.equal(ok.isCorrect, true);
-  assert.equal(ok.hintLevel, 0);
-  assert.equal(ok.hpPenalty, 0);
-
-  const proactive = requestHint(q, 0);
-  assert.equal(proactive.hintLevel, 1);
-  assert.equal(proactive.hpPenalty, 0);
+test("malformed nested snapshots and unsupported versions are rejected without overwriting", () => {
+  const invalid = [
+    { ...DEFAULT_SAVE, version: 99 },
+    {
+      ...DEFAULT_SAVE,
+      activeBattle: { battle: { status: "playing", turn: 1, playerHp: 10 } },
+    },
+    { ...DEFAULT_SAVE, clearCount: -1 },
+    { ...DEFAULT_SAVE, bestFirstTryRate: 101 },
+    null,
+  ];
+  const clean = start().save;
+  for (const field of [
+    "turn",
+    "playerHp",
+    "enemyHp",
+    "enemyMaxHp",
+    "totalQuestionsAnswered",
+    "firstTryCorrect",
+    "enemyIntent",
+    "runId",
+  ]) {
+    const v = structuredClone(clean);
+    (v.activeBattle!.battle as any)[field] = null;
+    invalid.push(v);
+  }
+  for (const key of [
+    "questionIndex",
+    "countedCells",
+    "hintLevel",
+    "selectedAction",
+    "phase",
+    "answerOptionId",
+  ]) {
+    const v = structuredClone(clean);
+    (v.activeBattle as any)[key] = "invalid";
+    invalid.push(v);
+  }
+  for (const v of invalid) {
+    const m = memory(),
+      raw = JSON.stringify(v);
+    m.storage.setItem(SAVE_KEY, raw);
+    const loaded = loadSaveData(m.storage);
+    assert.equal(loaded.canWrite, false);
+    assert.equal(loaded.data.activeBattle, null);
+    assert.equal(saveWithVerification(clean, m.storage, raw).ok, false);
+    assert.equal(m.storage.getItem(SAVE_KEY), raw);
+  }
 });
-
-test('battle state machine resolves attack, defend shield absorption, victory, and defeat', () => {
-  let state = createInitialBattleState();
-  assert.equal(state.enemyHp, ENEMY_MAX_HP);
-  assert.equal(state.turn, 1);
-
-  // Turn 1: defend adds 25 shield; enemy deals 15 light attack -> 10 shield left, HP stays 100
-  state = resolveTurn(state, 'defend', 0);
-  assert.equal(state.playerHp, 100);
-  assert.equal(state.playerShield, PLAYER_DEFEND_SHIELD - 15);
-  assert.equal(state.enemyHp, ENEMY_MAX_HP);
-  assert.equal(state.turn, 2);
-
-  // Turn 2: attack deals 30; enemy heavy attack 25 -> 10 absorbed by shield, 15 HP damage -> 85 HP
-  state = resolveTurn(state, 'attack', 1);
-  assert.equal(state.enemyHp, ENEMY_MAX_HP - PLAYER_ATTACK_DAMAGE);
-  assert.equal(state.playerShield, 0);
-  assert.equal(state.playerHp, 85);
-  assert.equal(state.firstTryCorrect, 1);
-  assert.equal(state.totalQuestionsAnswered, 2);
-  assert.equal(computeFirstTryRate(state), 50);
-
-  // Turn 3 (enemy charges, 0 damage): attack -> 30 HP left
-  state = resolveTurn(state, 'attack', 0);
-  assert.equal(state.enemyHp, ENEMY_MAX_HP - PLAYER_ATTACK_DAMAGE * 2);
-  assert.equal(state.playerHp, 85);
-  assert.equal(state.status, 'playing');
-
-  // Turn 4: attack -> enemy HP 0 -> immediate victory before enemy hits
-  state = resolveTurn(state, 'attack', 0);
-  assert.equal(state.enemyHp, 0);
-  assert.equal(state.status, 'victory');
-  assert.equal(state.playerHp, 85);
-
-  // Defeat scenario
-  const lowHpState = {
-    ...createInitialBattleState(),
-    playerHp: 10,
-    enemyHp: 90,
-  };
-  const defeated = resolveTurn(lowHpState, 'attack', 0);
-  assert.equal(defeated.playerHp, 0);
-  assert.equal(defeated.status, 'defeat');
-});
-
-test('saveManager verifies read-back and NEVER reports ok when storage fails or mismatches', () => {
-  const mem = createMemoryStorage();
-  const battle = createInitialBattleState();
-  const payload = {
+test("corrupt JSON and legacy saves require explicit archival; preferences and clear count can migrate", () => {
+  const m = memory();
+  m.storage.setItem(SAVE_KEY, "{broken");
+  assert.equal(loadSaveData(m.storage).canWrite, false);
+  assert.equal(saveWithVerification({ ...DEFAULT_SAVE }, m.storage).ok, false);
+  const old = JSON.stringify({
     ...DEFAULT_SAVE,
-    clearCount: 1,
-    bestTurns: 3,
+    version: 1,
+    clearCount: 3,
     bestFirstTryRate: 100,
-    fontScale: 'lg' as const,
-    activeBattle: {
-      battle,
-      questionIndex: 1,
-      selectedAction: 'defend' as const,
-      wrongAttempts: 1,
-      hintsRequestedThisTurn: 0,
-      countedCells: [0, 1],
-      hintLevel: 1 as const,
-      isPaused: true,
-      savedAt: new Date().toISOString(),
-    },
-  };
-
-  const saved = saveWithVerification(payload, mem);
-  assert.equal(saved.ok, true);
-  assert.ok(saved.savedAt);
-
-  const loaded = loadSaveData(mem);
-  assert.equal(loaded.loadedFromStorage, true);
-  assert.equal(loaded.data.fontScale, 'lg');
-  assert.equal(loaded.data.activeBattle?.questionIndex, 1);
-  assert.equal(loaded.data.activeBattle?.selectedAction, 'defend');
-  assert.deepEqual(loaded.data.activeBattle?.countedCells, [0, 1]);
-
-  // Failing storage (throws QuotaExceededError) must return ok: false
-  const throwingStorage: StorageLike = {
-    getItem: () => null,
-    setItem: () => {
-      throw new Error('QuotaExceededError');
-    },
-    removeItem: () => {},
-  };
-  const failedWrite = saveWithVerification(payload, throwingStorage);
-  assert.equal(failedWrite.ok, false);
-  assert.equal(failedWrite.savedAt, null);
-
-  // Silent corruption storage (read-back mismatch) must return ok: false
-  const corruptStorage: StorageLike = {
-    getItem: () => '{"corrupt":true}',
-    setItem: () => {},
-    removeItem: () => {},
-  };
-  const failedVerify = saveWithVerification(payload, corruptStorage);
-  assert.equal(failedVerify.ok, false);
-
-  const cleared = clearAllSaveData(mem);
-  assert.equal(cleared.ok, true);
-  assert.equal(loadSaveData(mem).loadedFromStorage, false);
-});
-
-test('getQuestionByIndex wraps cleanly and every question has consistent fraction math', () => {
-  assert.equal(getQuestionByIndex(0).id, DEMO_TUTORIAL_QUESTIONS[0].id);
-  assert.equal(
-    getQuestionByIndex(DEMO_TUTORIAL_QUESTIONS.length).id,
-    DEMO_TUTORIAL_QUESTIONS[0].id
+    bestTurns: 3,
+  });
+  m.storage.setItem(SAVE_KEY, old);
+  const load = loadSaveData(m.storage);
+  assert.equal(load.canWrite, false);
+  assert.equal(load.data.clearCount, 3);
+  assert.equal(load.data.bestFirstTryRate, null);
+  assert.equal(archiveAndReset(old, load.data, m.storage).ok, true);
+  assert.ok(
+    [...m.map.entries()].some(
+      ([key, v]) => key.includes("_archive_") && v === old,
+    ),
   );
-
-  for (const q of DEMO_TUTORIAL_QUESTIONS) {
-    assert.equal(q.reviewStatus, 'original_draft_pending_review');
-    assert.equal(q.curriculumAlignment, 'not_aligned_demo_only');
-    assert.equal(q.answer.denominator, q.denominator);
-    assert.equal(q.answer.numerator, q.startNumerator - q.usedNumerator);
-    assert.ok(
-      q.options.some(
-        (opt) =>
-          opt.value.numerator === q.answer.numerator &&
-          opt.value.denominator === q.answer.denominator
-      )
-    );
+  assert.equal(loadSaveData(m.storage).canWrite, true);
+});
+test("expected raw prevents stale writes; backup preserves the previous verified save", () => {
+  const m = memory(),
+    first = saveWithVerification({ ...DEFAULT_SAVE }, m.storage, null);
+  assert.equal(first.ok, true);
+  const second = saveWithVerification(
+    { ...DEFAULT_SAVE, fontScale: "lg" },
+    m.storage,
+    first.raw,
+  );
+  assert.equal(second.ok, true);
+  assert.equal(m.storage.getItem(BACKUP_KEY), first.raw);
+  const stale = saveWithVerification(
+    { ...DEFAULT_SAVE, muted: false },
+    m.storage,
+    first.raw,
+  );
+  assert.equal(stale.ok, false);
+  assert.equal(m.storage.getItem(SAVE_KEY), second.raw);
+});
+test("quota denial, unavailable storage, and read-back corruption never report saved", () => {
+  assert.equal(saveWithVerification({ ...DEFAULT_SAVE }, null).ok, false);
+  const m = memory();
+  const first = saveWithVerification({ ...DEFAULT_SAVE }, m.storage);
+  const old = m.storage.getItem(SAVE_KEY);
+  const denied: StorageLike = {
+    ...m.storage,
+    setItem: () => {
+      throw Error("QuotaExceededError");
+    },
+  };
+  assert.equal(
+    saveWithVerification({ ...DEFAULT_SAVE }, denied, first.raw).ok,
+    false,
+  );
+  assert.equal(m.storage.getItem(SAVE_KEY), old);
+  let raw: string | null = null;
+  const mismatch: StorageLike = {
+    getItem: () => raw,
+    setItem: () => {
+      raw = "corrupted";
+    },
+    removeItem: () => {},
+  };
+  assert.equal(
+    saveWithVerification({ ...DEFAULT_SAVE }, mismatch, null).ok,
+    false,
+  );
+});
+test("curriculum remains unapproved, metadata and runtime records share one source", () => {
+  assert.deepEqual(
+    TERM_ROADMAP.map((t) => t.id),
+    ["g4-s1", "g4-s2", "g5-s1", "g5-s2", "g6-s1", "g6-s2"],
+  );
+  assert.equal(CURRICULUM_RECORDS.length, manifest.records.length);
+  assert.equal(
+    CURRICULUM_RECORDS.every((r) => !r.playableForKids),
+    true,
+  );
+  assert.equal(PLAYABLE_STAGES[0].questionCount, questions.length);
+  assert.equal(getPlayableStages("g4-s2", "math").length, 0);
+  for (const row of CURRICULUM_RECORDS) {
+    const source = manifest.records.find((r) => r.id === row.id)!;
+    for (const k of Object.keys(source))
+      assert.equal((row as any)[k], (source as any)[k]);
   }
 });

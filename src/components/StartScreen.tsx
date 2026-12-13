@@ -1,8 +1,16 @@
-import React, { useEffect } from 'react';
-import { BookOpen, Compass, Play, RotateCcw, Shield, Swords } from 'lucide-react';
-import { ASSET_CONFIG } from '../config/assets';
-import { CURRICULUM_POLICY } from '../config/curriculum';
-import { SaveData } from '../storage/saveManager';
+import React, { useEffect } from "react";
+import { ignoreShortcut } from "../utils/keyboard";
+import {
+  BookOpen,
+  Compass,
+  Play,
+  RotateCcw,
+  Shield,
+  Swords,
+} from "lucide-react";
+import { ASSET_CONFIG } from "../config/assets";
+import { CURRICULUM_POLICY } from "../config/curriculum";
+import { SaveData } from "../storage/saveManager";
 
 interface StartScreenProps {
   saveData: SaveData;
@@ -24,11 +32,15 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   // 鍵盤快速開始（Enter / Space）符合遊戲標題畫面操作規範
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      if (ignoreShortcut(e)) return;
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT')) {
+      if (
+        target &&
+        (target.tagName === "BUTTON" || target.tagName === "INPUT")
+      ) {
         return;
       }
-      if (e.key === 'Enter' || e.key === ' ') {
+      if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         if (hasSavedBattle) {
           onResumeBattle();
@@ -37,8 +49,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         }
       }
     };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
   }, [hasSavedBattle, onResumeBattle, onStartDemo]);
 
   return (
@@ -95,23 +107,29 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             {/* 本機進度紀錄（無外框膠囊，乾淨排版） */}
             <div className="mt-6 grid grid-cols-3 gap-3 border-y border-[#E6DFCE] py-4 text-center">
               <div>
-                <div className="text-xs font-medium text-[#627D98]">試煉通關</div>
+                <div className="text-xs font-medium text-[#627D98]">
+                  試煉通關
+                </div>
                 <div className="font-math mt-1 text-2xl font-bold text-[#172B44]">
                   {saveData.clearCount}
                 </div>
               </div>
               <div>
-                <div className="text-xs font-medium text-[#627D98]">最少回合</div>
+                <div className="text-xs font-medium text-[#627D98]">
+                  最少回合
+                </div>
                 <div className="font-math mt-1 text-2xl font-bold text-[#0284C7]">
-                  {saveData.bestTurns ?? '—'}
+                  {saveData.bestTurns ?? "—"}
                 </div>
               </div>
               <div>
-                <div className="text-xs font-medium text-[#627D98]">最高首答率</div>
+                <div className="text-xs font-medium text-[#627D98]">
+                  最高練習首答率
+                </div>
                 <div className="font-math mt-1 text-2xl font-bold text-[#059669]">
                   {saveData.bestFirstTryRate !== null
                     ? `${saveData.bestFirstTryRate}%`
-                    : '—'}
+                    : "—"}
                 </div>
               </div>
             </div>
@@ -186,19 +204,74 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 aria-label="智光學園浮島灰盒示意圖"
               >
                 {/* 雲層 */}
-                <ellipse cx="70" cy="96" rx="58" ry="16" fill="#FFFFFF" opacity="0.85" />
-                <ellipse cx="250" cy="92" rx="64" ry="18" fill="#FFFFFF" opacity="0.85" />
+                <ellipse
+                  cx="70"
+                  cy="96"
+                  rx="58"
+                  ry="16"
+                  fill="#FFFFFF"
+                  opacity="0.85"
+                />
+                <ellipse
+                  cx="250"
+                  cy="92"
+                  rx="64"
+                  ry="18"
+                  fill="#FFFFFF"
+                  opacity="0.85"
+                />
                 {/* 左側浮島（星算浮島） */}
                 <polygon points="36,78 118,78 100,104 54,104" fill="#9A7B56" />
-                <rect x="34" y="70" width="86" height="10" rx="4" fill="#34D399" />
-                <rect x="52" y="40" width="20" height="30" rx="2" fill="#FFFDF7" stroke="#1E3A5F" strokeWidth="2" />
+                <rect
+                  x="34"
+                  y="70"
+                  width="86"
+                  height="10"
+                  rx="4"
+                  fill="#34D399"
+                />
+                <rect
+                  x="52"
+                  y="40"
+                  width="20"
+                  height="30"
+                  rx="2"
+                  fill="#FFFDF7"
+                  stroke="#1E3A5F"
+                  strokeWidth="2"
+                />
                 <polygon points="48,40 62,24 76,40" fill="#1E3A5F" />
                 {/* 連結拱橋 */}
-                <path d="M118,76 Q160,54 202,76" fill="none" stroke="#C68B2C" strokeWidth="4" strokeDasharray="6 4" />
+                <path
+                  d="M118,76 Q160,54 202,76"
+                  fill="none"
+                  stroke="#C68B2C"
+                  strokeWidth="4"
+                  strokeDasharray="6 4"
+                />
                 {/* 右側浮島（智光本院） */}
-                <polygon points="198,74 290,74 272,102 216,102" fill="#8C6D46" />
-                <rect x="196" y="66" width="96" height="10" rx="4" fill="#10B981" />
-                <rect x="220" y="30" width="44" height="36" rx="3" fill="#FFFDF7" stroke="#1E3A5F" strokeWidth="2" />
+                <polygon
+                  points="198,74 290,74 272,102 216,102"
+                  fill="#8C6D46"
+                />
+                <rect
+                  x="196"
+                  y="66"
+                  width="96"
+                  height="10"
+                  rx="4"
+                  fill="#10B981"
+                />
+                <rect
+                  x="220"
+                  y="30"
+                  width="44"
+                  height="36"
+                  rx="3"
+                  fill="#FFFDF7"
+                  stroke="#1E3A5F"
+                  strokeWidth="2"
+                />
                 <polygon points="214,30 242,12 270,30" fill="#C68B2C" />
                 {/* 飄浮星燈 */}
                 <circle cx="160" cy="28" r="6" fill="#F59E0B" />
@@ -210,14 +283,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </p>
             </div>
 
-            <h2 className="text-lg font-extrabold text-[#172B44]">怎麼玩這一關？</h2>
+            <h2 className="text-lg font-extrabold text-[#172B44]">
+              怎麼玩這一關？
+            </h2>
             <ol className="mt-3 space-y-3 text-sm text-[#334E68]">
               <li className="flex items-start gap-2.5">
                 <span className="font-math mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1E3A5F] text-xs font-bold text-white">
                   1
                 </span>
                 <span>
-                  先觀察守衛上方的<strong>行動預告</strong>（輕擊、重擊或上緊發條）。
+                  先觀察守衛上方的<strong>行動預告</strong>
+                  （輕擊、重擊或上緊發條）。
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -243,7 +319,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   3
                 </span>
                 <span>
-                  點點看分數魔力條數出剩餘格數，選出正確分數。<strong>答錯不會扣血</strong>，會先給操作與觀念提示！
+                  點點看分數魔力條數出剩餘格數，選出正確分數。
+                  <strong>答錯不會扣血</strong>，會先給操作與觀念提示！
                 </span>
               </li>
             </ol>
@@ -269,7 +346,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
       {/* 底部簡短鍵盤與隱私說明（單行無邊框） */}
       <p className="mt-5 text-center text-xs text-[#627D98]">
-        操作提示：Enter 開始 · 1/2 選行動 · A-D 作答 · H 提示 · P 暫停 ｜ 免費無廣告 · 無登入 · 進度只保存在這台裝置
+        操作提示：Enter 開始 · 1/2 選行動 · A-D 作答 · H 提示 · P 暫停 ｜
+        免費無廣告 · 無登入 · 進度只保存在這台裝置
       </p>
     </main>
   );

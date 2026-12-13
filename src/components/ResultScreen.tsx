@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   CheckCircle2,
   CloudOff,
@@ -7,9 +7,13 @@ import {
   RotateCcw,
   ShieldAlert,
   Trophy,
-} from 'lucide-react';
-import { BattleState, computeFirstTryRate } from '../game/battle';
-import { formatSavedTime, SaveData, SaveUiStatus } from '../storage/saveManager';
+} from "lucide-react";
+import { BattleState, computeFirstTryRate } from "../game/battle";
+import {
+  formatSavedTime,
+  SaveData,
+  SaveUiStatus,
+} from "../storage/saveManager";
 
 interface ResultScreenProps {
   battle: BattleState;
@@ -30,7 +34,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   onOpenMap,
   onBackToTitle,
 }) => {
-  const isVictory = battle.status === 'victory';
+  const isVictory = battle.status === "victory";
   const firstTryRate = computeFirstTryRate(battle);
   const savedTimeText = formatSavedTime(lastSavedAt);
 
@@ -40,8 +44,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         <div
           className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ${
             isVictory
-              ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-amber-100 text-amber-800'
+              ? "bg-emerald-100 text-emerald-700"
+              : "bg-amber-100 text-amber-800"
           }`}
         >
           {isVictory ? (
@@ -52,12 +56,12 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         </div>
 
         <h1 className="text-2xl font-black text-[#172B44]">
-          {isVictory ? '教學試煉挑戰成功！' : '差一點就通關了！'}
+          {isVictory ? "教學試煉挑戰成功！" : "差一點就通關了！"}
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[#486581]">
           {isVictory
-            ? '你成功觀察預告並掌握同分母分數剩餘量！'
-            : '下一次看到「齒輪重擊」預告時，記得先選防護疊上護盾再反擊！'}
+            ? "你完成了有圖格輔助的練習！換一題試著說說計算的原因。"
+            : "觀察每回合預告再選行動。護盾只保護當回合，每局最多 8 回合，可以休息後再試。"}
         </p>
 
         {/* 本局表現指標 */}
@@ -69,13 +73,13 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-xs text-[#627D98]">首答正確率</div>
+            <div className="text-xs text-[#627D98]">未看提示首答率</div>
             <div className="font-math mt-1 text-2xl font-bold text-[#0284C7]">
               {firstTryRate}%
             </div>
           </div>
           <div>
-            <div className="text-xs text-[#627D98]">使用支援</div>
+            <div className="text-xs text-[#627D98]">提示及重試</div>
             <div className="mt-1 text-2xl font-bold text-[#B45309]">
               <span className="font-math">{battle.totalHintsUsed}</span>
               <span className="ml-0.5 text-sm font-bold">次</span>
@@ -83,13 +87,19 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           </div>
         </div>
 
+        <p className="mt-3 text-sm">
+          這是有圖格輔助的練習紀錄，未看提示且未重試才計入首答；不能作為獨立掌握證明。
+        </p>
         {/* 誠實存檔結果 */}
         <div className="mt-4 rounded-xl border border-[#D4DFEC] bg-white px-4 py-3 text-xs text-[#334E68]">
           <div className="flex items-center justify-center gap-1.5 font-bold">
-            {saveStatus === 'saved' ? (
+            {saveStatus === "saved" ? (
               <span className="inline-flex items-center gap-1 text-emerald-800">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                本機已保存紀錄{savedTimeText ? `（${savedTimeText}）` : ''}
+                <CheckCircle2
+                  className="h-4 w-4 text-emerald-700"
+                  aria-hidden="true"
+                />
+                本機已保存紀錄{savedTimeText ? `（${savedTimeText}）` : ""}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 text-rose-700">
@@ -99,10 +109,19 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             )}
           </div>
           <p className="mt-1 text-[#627D98]">
-            本機累計通關 <strong className="font-math text-[#172B44]">{saveData.clearCount}</strong> 次 · 最佳回合：
-            <strong className="font-math text-[#172B44]">{saveData.bestTurns ?? '—'}</strong> · 最高首答率：
+            本機累計通關{" "}
             <strong className="font-math text-[#172B44]">
-              {saveData.bestFirstTryRate !== null ? `${saveData.bestFirstTryRate}%` : '—'}
+              {saveData.clearCount}
+            </strong>{" "}
+            次 · 最佳回合：
+            <strong className="font-math text-[#172B44]">
+              {saveData.bestTurns ?? "—"}
+            </strong>{" "}
+            · 最高練習首答率：
+            <strong className="font-math text-[#172B44]">
+              {saveData.bestFirstTryRate !== null
+                ? `${saveData.bestFirstTryRate}%`
+                : "—"}
             </strong>
           </p>
         </div>

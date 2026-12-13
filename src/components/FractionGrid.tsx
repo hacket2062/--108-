@@ -1,6 +1,6 @@
-import React from 'react';
-import { RotateCcw } from 'lucide-react';
-import { ASSET_CONFIG } from '../config/assets';
+import React from "react";
+import { RotateCcw } from "lucide-react";
+import { ASSET_CONFIG } from "../config/assets";
 
 interface FractionGridProps {
   denominator: number;
@@ -10,6 +10,7 @@ interface FractionGridProps {
   onToggleCell: (cellIndex: number) => void;
   onResetCount: () => void;
   highlightInteractive?: boolean;
+  disabled?: boolean;
 }
 
 /**
@@ -26,19 +27,22 @@ export const FractionGrid: React.FC<FractionGridProps> = ({
   onToggleCell,
   onResetCount,
   highlightInteractive = false,
+  disabled = false,
 }) => {
   const remainingCount = Math.max(0, startNumerator - usedNumerator);
 
   return (
     <div
       className={`w-full rounded-xl border-2 bg-[#FFFDF7] p-3.5 transition-colors ${
-        highlightInteractive ? 'border-[#0284C7]' : 'border-[#D4C5A2]'
+        highlightInteractive ? "border-[#0284C7]" : "border-[#D4C5A2]"
       }`}
     >
       {/* 圖例與互動點數提示 */}
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#334E68]">
         <span>
-          互動分數魔力條（分成 <strong className="font-math text-[#172B44]">{denominator}</strong> 等分）
+          圖格可左右滑動，全部合起來是一整條魔力（共{" "}
+          <strong className="font-math text-[#172B44]">{denominator}</strong>{" "}
+          等分）
         </span>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -61,9 +65,9 @@ export const FractionGrid: React.FC<FractionGridProps> = ({
 
       {/* 等分圖格 */}
       <div
-        className="grid w-full gap-1.5"
+        className="grid w-full overflow-x-auto gap-1.5 rounded-lg border-2 border-slate-700 p-2"
         style={{
-          gridTemplateColumns: `repeat(${denominator}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${denominator}, minmax(48px, 1fr))`,
         }}
         role="group"
         aria-label={`魔力條共 ${denominator} 等分，原本有 ${startNumerator} 格，消耗 ${usedNumerator} 格，請點數藍色剩餘格`}
@@ -76,9 +80,10 @@ export const FractionGrid: React.FC<FractionGridProps> = ({
               <button
                 key={index}
                 type="button"
+                disabled={disabled}
                 aria-pressed={isCounted}
                 aria-label={`第 ${index + 1} 格（剩餘魔力），${
-                  isCounted ? `已點數第 ${countedPos + 1} 格` : '點擊可標記點數'
+                  isCounted ? `已點數第 ${countedPos + 1} 格` : "點擊可標記點數"
                 }`}
                 onClick={() => onToggleCell(index)}
                 className={`flex min-h-[48px] flex-col items-center justify-center rounded-lg border-2 text-xs font-extrabold transition-transform active:scale-95 sm:min-h-[54px] ${
@@ -88,7 +93,7 @@ export const FractionGrid: React.FC<FractionGridProps> = ({
                 }`}
               >
                 <span className="font-math text-sm">
-                  {isCounted ? countedPos + 1 : '剩'}
+                  {isCounted ? countedPos + 1 : "剩"}
                 </span>
               </button>
             );
@@ -122,21 +127,34 @@ export const FractionGrid: React.FC<FractionGridProps> = ({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DFCE] pt-2.5 text-xs text-[#334E68]">
         <div className="flex flex-wrap items-center gap-3">
           <span>
-            原有 <strong className="font-math text-[#172B44]">{startNumerator}/{denominator}</strong>
+            原有{" "}
+            <strong className="font-math text-[#172B44]">
+              {startNumerator}/{denominator}
+            </strong>
           </span>
           <span aria-hidden="true">−</span>
           <span>
-            消耗 <strong className="font-math text-amber-800">{usedNumerator}/{denominator}</strong>
+            消耗{" "}
+            <strong className="font-math text-amber-800">
+              {usedNumerator}/{denominator}
+            </strong>
           </span>
           <span aria-hidden="true">=</span>
           <span>
-            剩餘 <strong className="font-math text-[#0369A1]">?/{denominator}</strong>
+            剩餘{" "}
+            <strong className="font-math text-[#0369A1]">
+              ?/{denominator}
+            </strong>
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-[#0369A1]" data-testid="counted-readout">
-            已點數：<strong className="font-math">{countedCells.length}</strong> / {denominator}
+          <span
+            className="font-semibold text-[#0369A1]"
+            data-testid="counted-readout"
+          >
+            已點數：<strong className="font-math">{countedCells.length}</strong>{" "}
+            / {denominator}
           </span>
           {countedCells.length > 0 && (
             <button

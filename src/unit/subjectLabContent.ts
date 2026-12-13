@@ -1,3 +1,5 @@
+import { additionalLessons } from "./subjectLabAdvanced";
+
 export type ExerciseStep = {
   prompt: string;
   choices: readonly string[];
@@ -23,6 +25,8 @@ export type SubjectExercise = {
     | { kind: "speech"; sentence: string }
     | { kind: "observations"; table: ObservationTableData };
 };
+
+export type SubjectLesson = SubjectExercise & { id: string | null };
 
 const readingTitle = "教室裡的豆苗";
 const readingSentences = [
@@ -119,7 +123,7 @@ export const subjects = {
 
 export type SubjectId = keyof typeof subjects;
 
-export const nextLessons = {
+const nextLessons = {
   reading: {
     id: "sequence",
     label: "國語",
@@ -216,7 +220,11 @@ export const nextLessons = {
   },
 } satisfies Record<SubjectId, SubjectExercise & { id: string }>;
 
-export function selectSubjectLesson(subject: SubjectId, lesson: string | null): SubjectExercise {
-  const next = nextLessons[subject];
-  return next.id === lesson ? next : subjects[subject];
+export function getSubjectLessons(subject: SubjectId): readonly SubjectLesson[] {
+  return [{ ...subjects[subject], id: null }, nextLessons[subject], ...additionalLessons[subject]];
+}
+
+export function selectSubjectLesson(subject: SubjectId, lesson: string | null): SubjectLesson {
+  const lessons = getSubjectLessons(subject);
+  return lessons.find(item => item.id === lesson) ?? lessons[0];
 }

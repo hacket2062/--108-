@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
+import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { QUESTIONS } from "./numeralContent";
 import { READING_UNIT } from "./readingContent";
 import { applyUnitAction, isUnitSave, normalizeDigits, startUnit, summarize, type UnitSave } from "./numeralSession";
@@ -256,8 +257,8 @@ test("large number arithmetic checks every result including zero and preserves g
 
 test("math preview scopes have separate validated storage and arithmetic backup keys", () => {
   const scopes = Object.values(MATH_STORAGE);
-  assert.equal(new Set(scopes.flatMap(scope => [scope.key, scope.backupKey])).size, 8);
-  assert.equal(new Set(scopes.map(scope => scope.unit.unitId)).size, 4);
+  assert.equal(new Set(scopes.flatMap(scope => [scope.key, scope.backupKey])).size, scopes.length * 2);
+  assert.equal(new Set(scopes.map(scope => scope.unit.unitId)).size, scopes.length);
   const data = new Map<string, string>();
   const storage = {
     getItem: (key: string) => data.get(key) ?? null,
@@ -275,4 +276,38 @@ test("math preview scopes have separate validated storage and arithmetic backup 
   }
   assert.equal(storage.getItem(scope.backupKey), current.raw);
   assert.deepEqual(readUnit(storage, scope).save, next);
+});
+
+test("integer multiplication checks the two partial products, the multiple of ten, and transfer status", () => {
+  const unit = MULTIPLICATION_UNIT;
+  const scope = MATH_STORAGE.multiplication;
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+  let save = startUnit(null, "multiply", unit);
+  let hasZeroOnes = false;
+  for (const [index, question] of unit.questions.entries()) {
+    const [a, b] = question.factors;
+    assert.ok(a >= 100 && a <= 999 && b >= 10 && b <= 99);
+    assert.ok(Number.isInteger(a) && Number.isInteger(b));
+    const ones = b % 10;
+    hasZeroOnes ||= ones === 0;
+    assert.equal(a * (b - ones) + a * ones, Number(question.answer));
+    assert.equal(a * b, Number(question.answer));
+    assert.equal(save.records[index].supportExposed, index < 3);
+    if (index === 4) save = applyUnitAction(save, { type: "hint" }, unit);
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+    assert.equal(save.phase === "summary", index === unit.questions.length - 1);
+  }
+  assert.ok(hasZeroOnes);
+  assert.equal(summarize(save, unit).independent, 1);
+  persistUnit(storage, null, save, scope);
+  assert.deepEqual(readUnit(storage, scope).save, save);
+  assert.equal(readUnit(storage, MATH_STORAGE.arithmetic).save, null);
 });

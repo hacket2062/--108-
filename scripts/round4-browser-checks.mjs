@@ -15,6 +15,9 @@ const readHeading = "星庫讀數練習";
 const calcRoute = "/calculate-preview";
 const calcKey = "zhiguang_108_calc_preview_v1";
 const calcHeading = "星庫大數加減";
+const multiplyRoute = "/multiply-preview";
+const multiplyKey = "zhiguang_108_multiply_preview_v1";
+const multiplyAnswers = ["5704", "12240", "22784", "4500", "11016"];
 const calcAnswers = ["9002230", "20449950", "0", "26213541", "17155250", "3505125"];
 const unitKey = "zhiguang_108_unit_preview_v1";
 const oldKey = "zhiguang_108_khs_r1_save_v1";
@@ -416,7 +419,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／4 關").waitFor();
+    await trail.getByText("本機已完成 0／5 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -470,7 +473,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／4 關").waitFor();
+    await trail.getByText("本機已完成 1／5 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -493,6 +496,56 @@ try {
     await answerBox(page).press("Enter");
     await button(page, "看完解析，繼續").waitFor();
     await assertReflow();
+  }, { width: 320, height: 844 });
+
+  await run("integer multiplication previews partial products and keeps two transfer tasks independent", async page => {
+    await page.goto(normal + multiplyRoute);
+    await page.locator("[data-start]").waitFor();
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("link", { name: /星庫整數乘法/ }).click();
+    await button(page, "開始練習").click();
+    const board = page.getByRole("region", { name: "乘數位值拆解" });
+    await board.getByText("248 × 20", { exact: true }).waitFor();
+    await board.getByText("248 × 3", { exact: true }).waitFor();
+    await submit(page, multiplyAnswers[0]);
+    await saved(page, { phase: "review" }, multiplyKey);
+    await page.reload();
+    await button(page, "繼續練習").click();
+    await page.getByText("5,704", { exact: true }).waitFor();
+    await confirm(page);
+    await board.getByText("306 × 0", { exact: true }).waitFor();
+    await board.getByText("306 × 40", { exact: true }).last().waitFor();
+    await submit(page, multiplyAnswers[1]);
+    await confirm(page);
+    await submit(page, multiplyAnswers[2]);
+    await confirm(page);
+    await answerBox(page).waitFor();
+    assert.equal(await board.count(), 0);
+    await answerBox(page).fill("750");
+    await button(page, "送出答案").click();
+    await page.getByText(/再試一次。先算個位和十位/).waitFor();
+    await submit(page, multiplyAnswers[3]);
+    await confirm(page);
+    await submit(page, multiplyAnswers[4]);
+    await confirm(page);
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("部分積練習").locator("..").textContent(), /3／3/);
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /1／2/);
+    assert.deepEqual((await loadUnit(page, multiplyKey)).records[3].firstAnswer, { value: "750", correct: false });
+    assert.equal(await loadUnit(page, calcKey), null);
+  });
+
+  await run("multiplication opens on a 320px viewport with 200% text and keyboard submission", async page => {
+    await page.goto(preview + multiplyRoute);
+    await button(page, "開始練習").click();
+    await page.getByRole("region", { name: "乘數位值拆解" }).waitFor();
+    await page.screenshot({ path: ".audit/screenshots/multiplication-practice.png", fullPage: true });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await answerBox(page).fill(multiplyAnswers[0]);
+    await answerBox(page).press("Enter");
+    await button(page, "看完解析，繼續").waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

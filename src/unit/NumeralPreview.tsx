@@ -5,6 +5,8 @@ import { ArithmeticAnswer, ArithmeticBoard } from "./ArithmeticControls";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./ComparisonControls";
 import { ReadingAnswer, ReadingChoices, ReadingPrompt } from "./ReadingControls";
+import { MULTIPLICATION_UNIT } from "./multiplicationContent";
+import { MultiplicationAnswer, MultiplicationBoard } from "./MultiplicationControls";
 import { MATH_PREVIEWS, type MathPreviewMode } from "./mathPreviewCatalog";
 import { playCorrectSound, playHintSound, playTapSound, playVictorySound } from "../utils/sound";
 import { StarArchiveScene } from "./StarArchiveScene";
@@ -14,11 +16,13 @@ import {
 } from "./numeralSession";
 import { MATH_STORAGE, persistUnit, readUnit, type LoadedUnit } from "./numeralStorage";
 
+const numeralInputMessage = "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。";
+
 const exercises = {
   writing: {
     practiceLabel: "位值盤練習",
     intro: "把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。",
-    invalid: "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。",
+    invalid: numeralInputMessage,
     retry: "再試一次。看看每個數字放在哪一位。",
     download: "zhiguang-numeral-preview.json",
   },
@@ -39,9 +43,16 @@ const exercises = {
   arithmetic: {
     practiceLabel: "位值加減練習",
     intro: "先用位值表練習進位、借位和結果為零，再用三個新情境算出合計、剩餘與差。",
-    invalid: "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。",
+    invalid: numeralInputMessage,
     retry: "再試一次。先確認是相加還是相減，再檢查個級有沒有進位或借位。",
     download: "zhiguang-arithmetic-preview.json",
+  },
+  multiplication: {
+    practiceLabel: "部分積練習",
+    intro: "先用位值拆解練習三位數乘兩位數，再用兩個新情境練習算出總量。",
+    invalid: numeralInputMessage,
+    retry: "再試一次。先算個位和十位各自的積，再把它們相加。",
+    download: "zhiguang-multiplication-preview.json",
   },
 } satisfies Record<MathPreviewMode, {
   practiceLabel: string; intro: string; invalid: string; retry: string; download: string;
@@ -249,6 +260,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const question = unit.questions[index];
   const pair = mode === "comparison" ? COMPARISON_UNIT.questions[index]?.pair : undefined;
   const calculation = mode === "arithmetic" ? ARITHMETIC_UNIT.questions[index] : undefined;
+  const multiplication = mode === "multiplication" ? MULTIPLICATION_UNIT.questions[index] : undefined;
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
   const practiceCount = unit.questions.filter(item => item.phase === "practice").length;
@@ -328,6 +340,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 {mode === "reading" && (
                   <a className={secondary} href={MATH_PREVIEWS.arithmetic.path}>挑戰大數加減</a>
                 )}
+                {mode === "arithmetic" && (
+                  <a className={secondary} href={MATH_PREVIEWS.multiplication.path}>挑戰整數乘法</a>
+                )}
               </div>
             </div>
           ) : question && record && save ? (
@@ -350,6 +365,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     ? <ComparisonAnswer pair={pair} answer={question.answer} />
                     : mode === "reading" ? <ReadingAnswer index={index} />
                     : calculation ? <ArithmeticAnswer question={calculation} />
+                    : multiplication ? <MultiplicationAnswer factors={multiplication.factors} answer={multiplication.answer} />
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -365,6 +381,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 <>
                   {mode === "writing" && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
                   {calculation && question.phase === "practice" && <ArithmeticBoard question={calculation} draft={draft} />}
+                  {multiplication && question.phase === "practice" && <MultiplicationBoard factors={multiplication.factors} />}
                   <form className="space-y-3" noValidate onSubmit={submit}>
                     {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
                       : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} /> : (

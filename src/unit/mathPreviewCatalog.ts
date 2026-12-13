@@ -19,6 +19,11 @@ export const MATH_PREVIEWS = {
     title: "星庫大數加減",
     description: "從位值進借位，練習算合計、剩餘與相差。",
   },
+  multiplication: {
+    path: "/multiply-preview",
+    title: "星庫整數乘法",
+    description: "拆開十位和個位，分別算出部分積。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;

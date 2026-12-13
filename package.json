@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "test": "node scripts/test.mjs",
+    "audit:questions": "node scripts/test.mjs && node scripts/question-bank-inventory.mjs",
     "test:browser": "node scripts/browser-checks.mjs",
     "dev:unit": "vite --mode unit-preview --host 127.0.0.1 --port 4176 --strictPort",
     "build:unit": "vite build --mode unit-preview --outDir .audit/unit-preview-dist",

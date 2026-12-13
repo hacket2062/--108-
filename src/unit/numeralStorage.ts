@@ -1,10 +1,12 @@
 import { ANGLE_UNIT } from "./angleContent";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
+import { DECIMAL_UNIT } from "./decimalContent";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DISTANCE_UNIT } from "./distanceContent";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { READING_UNIT } from "./readingContent";
+import { TRIANGLE_UNIT } from "./triangleContent";
 import type { MathPreviewMode } from "./mathPreviewCatalog";
 import { isUnitSave, WRITING_UNIT, type UnitDefinition, type UnitSave } from "./numeralSession";
 
@@ -40,6 +42,16 @@ export const DISTANCE_STORAGE = {
   key: DISTANCE_KEY, backupKey: DISTANCE_KEY + "_last_good", unit: DISTANCE_UNIT,
 };
 
+const TRIANGLE_KEY = "zhiguang_108_triangle_preview_v1";
+const TRIANGLE_STORAGE = {
+  key: TRIANGLE_KEY, backupKey: TRIANGLE_KEY + "_last_good", unit: TRIANGLE_UNIT,
+};
+
+const DECIMAL_KEY = "zhiguang_108_decimal_preview_v1";
+const DECIMAL_STORAGE = {
+  key: DECIMAL_KEY, backupKey: DECIMAL_KEY + "_last_good", unit: DECIMAL_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
@@ -49,6 +61,8 @@ export const MATH_STORAGE = {
   angle: ANGLE_STORAGE,
   division: DIVISION_STORAGE,
   distance: DISTANCE_STORAGE,
+  triangle: TRIANGLE_STORAGE,
+  decimal: DECIMAL_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;

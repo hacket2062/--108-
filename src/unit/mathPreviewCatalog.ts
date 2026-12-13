@@ -39,6 +39,16 @@ export const MATH_PREVIEWS = {
     title: "星庫路線里程",
     description: "把公里換成公尺，計算總長、剩餘與相差。",
   },
+  triangle: {
+    path: "/triangle-preview",
+    title: "星庫三角旗分類",
+    description: "比一比三條邊，把三角旗依邊長分類。",
+  },
+  decimal: {
+    path: "/decimal-preview",
+    title: "星庫小數刻度",
+    description: "用十分位和百分位讀寫小數，再把小數點對齊算加減。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;

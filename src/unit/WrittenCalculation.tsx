@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
+import { parseDecimal } from "./decimalContent";
 import { divisionDraftParts } from "./divisionContent";
 import { parseNumeral } from "./numeralSession";
 import "./writtenCalculation.css";
@@ -9,15 +10,18 @@ export type WrittenOperation = "+" | "-" | "×" | "÷";
 const symbols = { "+": "＋", "-": "－", "×": "×", "÷": "÷" };
 const spoken = { "+": "加", "-": "減", "×": "乘以", "÷": "除以" };
 
-export function WrittenCalculation({ operation, operands, draft, focusZoom }: {
+export function WrittenCalculation({ operation, operands, draft, focusZoom, decimal = false }: {
   operation: WrittenOperation;
   operands: readonly [number, number];
   draft: string;
   focusZoom?: boolean;
+  decimal?: boolean;
 }) {
   const [large, setLarge] = useState(false);
   const layoutId = useId();
   const [left, right] = operands;
+  const displayOperands = decimal ? operands.map(value => value.toFixed(2)) : operands;
+  const answer = decimal ? parseDecimal(draft) : parseNumeral(draft);
   const [quotient, remainder] = divisionDraftParts(draft);
   const Icon = large ? ZoomOut : ZoomIn;
 
@@ -42,10 +46,10 @@ export function WrittenCalculation({ operation, operands, draft, focusZoom }: {
           </div>
         ) : (
           <div className="stacked-written-equation">
-            <span className="stacked-written-first">{left}</span>
+            <span className="stacked-written-first">{displayOperands[0]}</span>
             <span className="stacked-written-sign">{symbols[operation]}</span>
-            <span className="stacked-written-second">{right}</span>
-            <span className="stacked-written-answer">{parseNumeral(draft) ?? "\u00a0"}</span>
+            <span className="stacked-written-second">{displayOperands[1]}</span>
+            <span className="stacked-written-answer">{answer ?? "\u00a0"}</span>
           </div>
         )}
       </div>

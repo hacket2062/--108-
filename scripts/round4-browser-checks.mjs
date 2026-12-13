@@ -429,7 +429,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／8 關").waitFor();
+    await trail.getByText("本機已完成 0／10 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -484,7 +484,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／8 關").waitFor();
+    await trail.getByText("本機已完成 1／10 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -659,6 +659,81 @@ try {
     await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
     assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
     assert.equal((await loadUnit(page, "zhiguang_108_distance_preview_v1")).records.length, 5);
+  }, { width: 320, height: 844 });
+
+  await run("triangle sorting uses an accessible guide, saves choices and removes the guide for transfer", async page => {
+    await page.goto(normal + "/triangle-preview");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "星庫三角旗分類", exact: true }).count(), 0);
+    await page.goto(preview + "/triangle-preview");
+    await button(page, "開始練習").click();
+    const board = page.getByRole("region", { name: "三角形圖板" });
+    await board.waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const choice = name => page.getByRole("radio", { name, exact: true });
+    const answer = async name => {
+      await choice(name).check();
+      await button(page, "送出答案").click();
+      await confirm(page);
+    };
+    await choice("三邊等長（正三角形）").check();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("zhiguang_108_triangle_preview_v1"))?.draft === "equal");
+    await page.reload();
+    await button(page, "繼續練習").click();
+    assert.equal(await choice("三邊等長（正三角形）").isChecked(), true);
+    await answer("三邊等長（正三角形）");
+    await answer("恰有兩邊等長");
+    await answer("三邊都不同長");
+    assert.equal(await board.count(), 0);
+    await answer("恰有兩邊等長");
+    await answer("三邊都不同長");
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+  }, { width: 320, height: 844 });
+
+  await run("decimal entry and the enlarged column keep decimal places aligned and track support after a reload", async page => {
+    await page.goto(normal + "/decimal-preview");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "星庫小數刻度", exact: true }).count(), 0);
+    await page.goto(preview + "/decimal-preview");
+    await button(page, "開始練習").click();
+    const board = page.getByRole("region", { name: "小數位值表" });
+    await board.getByText("百分位", { exact: true }).waitFor();
+    assert.equal(await answerBox(page).getAttribute("inputmode"), "decimal");
+    await submit(page, "０．３６");
+    await confirm(page);
+    await submit(page, "2.07");
+    await confirm(page);
+    const column = page.getByRole("region", { name: "直式算式" });
+    await column.locator(".stacked-written-second").filter({ hasText: "0.80" }).waitFor({ state: "visible" });
+    await button(page, "放大直式").click();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await answerBox(page).fill("2.25");
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await answerBox(page).inputValue(), "2.25");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await button(page, "送出答案").click();
+    await confirm(page);
+    assert.equal(await column.count(), 0);
+    await button(page, "顯示直式（輔助）").click();
+    await column.locator(".stacked-written-first").filter({ hasText: "3.40" }).waitFor({ state: "visible" });
+    await page.reload();
+    await button(page, "繼續練習").click();
+    await column.waitFor();
+    await submit(page, "1.55");
+    await confirm(page);
+    assert.equal(await column.count(), 0);
+    await submit(page, "3.08");
+    await confirm(page);
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /1／2/);
+    const saved = await loadUnit(page, "zhiguang_108_decimal_preview_v1");
+    assert.equal(saved.records[3].writtenCalculationShown, true);
+    assert.equal(saved.records[4].writtenCalculationShown, undefined);
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

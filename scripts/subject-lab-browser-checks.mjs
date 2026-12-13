@@ -87,7 +87,7 @@ try {
     }
     await page.goto(preview + route + "?subject=unknown");
     await heading(page, "學園試玩室").waitFor();
-    assert.equal(await page.getByRole("link").count(), 26);
+    assert.equal(await page.getByRole("link").count(), 34);
     await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
   }, { width: 1280, height: 900 });
 
@@ -234,7 +234,7 @@ try {
     const chinese = page.getByRole("region", { name: "國語" });
     const card = chinese.getByRole("link", { name: /從上下文找詞義/ });
     await card.waitFor();
-    await chinese.getByText("本機已完成 0／4 組").waitFor();
+    await chinese.getByText("本機已完成 0／6 組").waitFor();
     const lesson = await page.context().newPage();
     await openExercise(lesson, "reading&lesson=context", "從上下文找詞義");
     await heading(lesson, "步道上的蹤跡").waitFor();
@@ -247,7 +247,7 @@ try {
     assert.equal(await lesson.evaluate(key => localStorage.getItem(key), key), null);
     await button(lesson, "看練習結果").click();
     await lesson.getByText("首次作答正確 1／2 步。").waitFor();
-    await chinese.getByText("本機已完成 1／4 組").waitFor();
+    await chinese.getByText("本機已完成 1／6 組").waitFor();
     await card.getByText("已完成", { exact: true }).waitFor();
     await page.reload();
     await card.getByText("已完成", { exact: true }).waitFor();
@@ -302,11 +302,11 @@ try {
   await run("coverage marks provisional links and lists gaps without making them playable", async page => {
     await page.goto(preview + route);
     await page.getByText("教材候選與預覽進度", { exact: true }).click();
-    await page.getByText("10／35 筆有對應草稿 · 正式開放 0 筆", { exact: true }).waitFor();
-    await page.getByText("數學 · 5／10 筆", { exact: true }).click();
-    const triangles = page.locator('[data-candidate-unit="khs-115-g4-s1-math-u06"]');
-    await triangles.getByText("尚待開發", { exact: true }).waitFor();
-    assert.equal(await triangles.getByRole("link").count(), 0);
+    await page.getByText("17／35 筆有對應草稿 · 正式開放 0 筆", { exact: true }).waitFor();
+    await page.getByText("數學 · 7／10 筆", { exact: true }).click();
+    const fourOperations = page.locator('[data-candidate-unit="khs-115-g4-s1-math-u08"]');
+    await fourOperations.getByText("尚待開發", { exact: true }).waitFor();
+    assert.equal(await fourOperations.getByRole("link").count(), 0);
     await page.locator('[data-candidate-unit="khs-115-g4-s1-math-u05"]').getByRole("link").click();
     await heading(page, "星庫路線里程").waitFor();
   });
@@ -370,7 +370,80 @@ try {
     await page.getByText("首次作答正確 2／3 步。").waitFor();
   });
 
-  await run("all thirteen subject exercises reflow at 320 pixels and up to 200% text size", async page => {
+  await run("two original reading passages check comparison and distinguish story order from time order", async page => {
+    await openExercise(page, "reading&lesson=after-school-compare", "比一比兩段放學時光");
+    await heading(page, "兩張放學便條").waitFor();
+    await answer(page, "外公跳格子，小葳拼拼圖。");
+    await button(page, "下一步").click();
+    await answer(page, "兩人都和同學輪流進行活動。");
+    await button(page, "下一步").click();
+    await answer(page, "下雨時挪到騎樓下。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 3／3 步。").waitFor();
+    await openExercise(page, "reading&lesson=practice-retell", "用線索重排練習故事");
+    await heading(page, "球進框之前").waitFor();
+    await answer(page, "阿岑終於把球投進框。");
+    await button(page, "下一步").click();
+    await answer(page, "進球 → 投短 → 改姿勢");
+    await page.getByText(/星期一、星期三、星期五/).waitFor();
+    await answer(page, "投短 → 改姿勢 → 進球");
+    await button(page, "下一步").click();
+    await answer(page, "阿岑照著做，球第一次碰到了框。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 2／3 步。").waitFor();
+  });
+
+  await run("listening distinguishes the lost item's ownership from the locations of two classroom objects", async page => {
+    await listeningVoices(page, "controlled");
+    await openExercise(page, "listening&lesson=lost-and-found", "在失物桌找對文具");
+    await button(page, "播放英語指令").click();
+    await page.getByText("正在播放。", { exact: true }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.labSpoken), [
+      ["Is this your red ruler, Max? No, it isn't. My ruler is green.", "en-US"],
+    ]);
+    await page.evaluate(() => window.labFinishSpeech());
+    await page.getByText("播放完畢，可再播放。", { exact: true }).waitFor();
+    await answer(page, "紅色尺");
+    await button(page, "下一步").click();
+    await answer(page, "綠色的尺");
+    await button(page, "看練習結果").click();
+    await page.getByText("本次使用語音完成練習。", { exact: true }).waitFor();
+    await openExercise(page, "listening&lesson=supply-locations", "聽位置找用品");
+    await button(page, "看逐字稿").click();
+    await page.getByText("The eraser is in the box. The marker is under the desk.", { exact: true }).waitFor();
+    await answer(page, "盒子裡面");
+    await button(page, "下一步").click();
+    await answer(page, "桌子下面");
+    await button(page, "看練習結果").click();
+    await page.getByText("本次使用了逐字稿。", { exact: true }).waitFor();
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), [
+      "zhiguang_108_lab_completion_v1:listening:lost-and-found",
+      "zhiguang_108_lab_completion_v1:listening:supply-locations",
+    ]);
+  });
+
+  await run("sound and light exercises require conclusions supported by the controlled observations", async page => {
+    await openExercise(page, "science&lesson=sound-vibration", "看見聲音的線索");
+    const vibration = page.getByRole("table", { name: "橡皮筋振動觀察（模擬資料）" });
+    await vibration.getByRole("row", { name: "輕撥 幅度較小 較輕", exact: true }).waitFor();
+    await answer(page, "輕撥、用力撥");
+    await button(page, "下一步").click();
+    await answer(page, "只要聲音變大，音就一定變高。");
+    await page.getByText(/沒有記音高/).waitFor();
+    await answer(page, "在這兩次撥動中，振動幅度較大的一次較響。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 1／2 步。").waitFor();
+    await openExercise(page, "science&lesson=light-path", "讓光穿過三個孔");
+    const light = page.getByRole("table", { name: "光路觀察（模擬資料）" });
+    await light.getByRole("row", { name: "乙 中央紙片平移，孔偏離直線 亮點消失", exact: true }).waitFor();
+    await answer(page, "中央紙片的孔有沒有對齊。");
+    await button(page, "下一步").click();
+    await answer(page, "孔在同一直線上時，光能穿過並在白板上形成亮點。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 2／2 步。").waitFor();
+  });
+
+  await run("all nineteen subject exercises reflow at 320 pixels and up to 200% text size", async page => {
     for (const [id, title] of [
       ["reading", "故事線索"], ["listening", "聽指令找位置"], ["science", "找出公平的比較"],
       ["reading&lesson=sequence", "故事的先後順序"], ["listening&lesson=sequence", "先做什麼，再做什麼"],
@@ -380,6 +453,12 @@ try {
       ["listening&lesson=weather-window", "聽出今天的天氣"],
       ["listening&lesson=bus-time", "集合和發車時間"],
       ["science&lesson=aquatic-plant-evidence", "看水面也要看根"],
+      ["reading&lesson=after-school-compare", "比一比兩段放學時光"],
+      ["reading&lesson=practice-retell", "用線索重排練習故事"],
+      ["listening&lesson=lost-and-found", "在失物桌找對文具"],
+      ["listening&lesson=supply-locations", "聽位置找用品"],
+      ["science&lesson=sound-vibration", "看見聲音的線索"],
+      ["science&lesson=light-path", "讓光穿過三個孔"],
     ]) {
       await openExercise(page, id, title);
       await page.evaluate(() => document.documentElement.classList.add("font-scale-lg"));

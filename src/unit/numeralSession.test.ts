@@ -5,6 +5,8 @@ import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { DIVISION_UNIT, divisionDraft } from "./divisionContent";
 import { DISTANCE_UNIT } from "./distanceContent";
+import { DECIMAL_UNIT, parseDecimal } from "./decimalContent";
+import { TRIANGLE_UNIT } from "./triangleContent";
 import { grade4UpperPreviewCoverage, CANDIDATE_PREVIEWS } from "./previewCoverageData";
 import { getPlayableOfficialUnits } from "../config/curriculum";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
@@ -428,8 +430,55 @@ test("preview coverage links only real grade-four upper drafts and never opens o
   assert.ok(units.every(unit => unit.id.includes("-g4-s1-")));
   const linked = units.filter(unit => unit.previews.length > 0);
   assert.deepEqual(linked.map(unit => unit.id).sort(), Object.keys(CANDIDATE_PREVIEWS).sort());
-  assert.equal(linked.length, 10);
+  assert.equal(linked.length, 17);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u05")?.previews.map(item => item.path), ["/distance-preview"]);
-  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.length, 0);
+  assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.map(item => item.path), ["/triangle-preview"]);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-math-u08")?.previews.length, 0);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u03")?.previews.length, 2);
   assert.equal(getPlayableOfficialUnits(1).length, 0);
+});
+
+test("triangle classifications match the displayed side lengths and record supported versus independent answers", () => {
+  const unit = TRIANGLE_UNIT;
+  let save = startUnit(null, "triangle", unit);
+  assert.equal(unit.parseAnswer("constructor"), null);
+  for (const question of unit.questions) {
+    const [short, middle, long] = [...question.sides].sort((a, b) => a - b);
+    assert.ok(short + middle > long);
+    assert.equal(question.answer, ["equal", "pair", "different"][new Set(question.sides).size - 1]);
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(summarize(save, unit).independent, 2);
+});
+
+test("decimal canonical format, whole hundredths arithmetic and optional written support", () => {
+  assert.equal(parseDecimal(" ０．８ "), "0.80");
+  assert.equal(parseDecimal("0.80"), "0.80");
+  assert.equal(parseDecimal("0"), "0.00");
+  for (const invalid of ["", ".", ".5", "-0.6", "1,2", "2.015", "1e1", "2."]) {
+    assert.equal(parseDecimal(invalid), null, invalid);
+  }
+  const unit = DECIMAL_UNIT;
+  let save = startUnit(null, "decimal", unit);
+  for (const [index, question] of unit.questions.entries()) {
+    if (question.calculation) {
+      const { hundredths: [a, b], operation } = question.calculation;
+      assert.equal(question.answer, ((operation === "+" ? a + b : a - b) / 100).toFixed(2));
+    } else {
+      const [ones, tenths, hundredths] = question.places ?? [];
+      assert.equal(question.answer, ones + "." + tenths + hundredths);
+    }
+    if (index === 3) save = applyUnitAction(save, { type: "show-calculation" }, unit);
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(summarize(save, unit).independent, 1);
+  assert.equal(save.records[3].writtenCalculationShown, true);
 });

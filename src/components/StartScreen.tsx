@@ -92,7 +92,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </svg>
               <div>
                 <p className="text-xs font-bold tracking-wide text-[#8A621B]">
-                  康軒優先 · 四年級上學期學習骨架
+                  康軒優先 · 四年級 115 暫定索引已建檔（四上優先）
                 </p>
                 <h1 className="mt-0.5 text-2xl font-black tracking-tight text-[#172B44] sm:text-4xl [text-wrap:balance]">
                   {ASSET_CONFIG.gameTitle}

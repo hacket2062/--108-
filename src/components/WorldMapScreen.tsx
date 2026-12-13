@@ -60,7 +60,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
               知識遠征單元地圖
             </h1>
             <p className="text-xs text-[#627D98]">
-              康軒優先 · 本輪先建立四年級上學期架構與 1 個原創數學示範關卡
+              康軒優先 · 優先開發四年級上學期（目前僅開放 1 個原創數學工程試玩）
             </p>
           </div>
         </div>
@@ -138,7 +138,7 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
             步驟二：選擇科目（{activeTerm.label}）
           </h2>
           <span className="text-xs text-[#627D98]">
-            出版社：康軒（學年度與目錄待核對）
+            出版社優先：康軒（115 學年度暫定索引待實體課本確認）
           </span>
         </div>
 
@@ -251,10 +251,10 @@ export const WorldMapScreen: React.FC<WorldMapScreenProps> = ({
             {/* 誠實告知正式單元尚未開放，且不放置空關卡節點 */}
             <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white p-4 text-sm text-[#486581]">
               <p className="font-bold text-[#172B44]">
-                四年級上學期正式單元：等待康軒目錄核對後開放
+                四年級正式單元：須完成實體課本核對與獨立審核後開放
               </p>
               <p className="mt-1 text-xs leading-relaxed">
-                {CURRICULUM_POLICY.syncDisclaimer} 為避免讓孩子點進空白關卡，待核對的正式單元統一記錄在「教材核對資訊」中管理。
+                {CURRICULUM_POLICY.syncDisclaimer} 為避免讓孩子點進空白關卡，四年級 8 冊、70 筆待核對索引與來源統一收錄於成人「教材核對資訊」檢視頁，不對孩子開放空關卡。
               </p>
             </div>
           </div>

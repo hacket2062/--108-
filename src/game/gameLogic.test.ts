@@ -2,10 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import manifest from "../../curriculum-manifest.json";
 import {
+  CURRICULUM_INDEX,
   CURRICULUM_RECORDS,
+  MISSING_FIELD_LABEL,
   PLAYABLE_STAGES,
   TERM_ROADMAP,
+  evaluateUnitReleaseGate,
+  formatBookSeriesLabel,
+  formatMissingField,
+  formatUnitIndexLabel,
+  getIndexedBooks,
+  getPlayableOfficialUnits,
   getPlayableStages,
+  getThreeStageStatus,
+  validateCurriculumIndex,
 } from "../config/curriculum";
 import {
   DEMO_TUTORIAL_QUESTIONS as questions,
@@ -344,3 +354,144 @@ test("curriculum remains unapproved, metadata and runtime records share one sour
       assert.equal((row as any)[k], (source as any)[k]);
   }
 });
+
+test("115 curriculum index has 8 books, 70 unique units, separated semesters, and preserved supplementsPending", () => {
+  const result = validateCurriculumIndex(CURRICULUM_INDEX);
+  assert.equal(result.valid, true, result.errors.join("; "));
+  assert.equal(result.bookCount, 8);
+  assert.equal(result.unitCount, 70);
+  assert.equal(result.semester1BookCount, 4);
+  assert.equal(result.semester2BookCount, 4);
+  assert.equal(result.semester1UnitCount, 35);
+  assert.equal(result.semester2UnitCount, 35);
+  assert.equal(result.releasedUnitCount, 0);
+  assert.deepEqual(result.unapprovedReleaseViolations, []);
+
+  assert.equal(CURRICULUM_INDEX.baseline.academicYear, 115);
+  assert.equal(CURRICULUM_INDEX.baseline.gregorianSpan, "2026–2027");
+  assert.equal(
+    CURRICULUM_INDEX.baseline.status,
+    "provisional_pending_user_confirmation",
+  );
+  assert.equal(CURRICULUM_INDEX.baseline.school, null);
+  assert.equal(CURRICULUM_INDEX.baseline.schoolSelectionConfirmed, false);
+  assert.equal(CURRICULUM_INDEX.baseline.englishSeriesCandidate, "Wonder World");
+  assert.deepEqual(CURRICULUM_INDEX.baseline.englishVolumes, {
+    semester1: 3,
+    semester2: 4,
+  });
+
+  const g4s1 = getIndexedBooks({ semester: 1 });
+  const g4s2 = getIndexedBooks({ semester: 2 });
+  assert.equal(g4s1.length, 4);
+  assert.equal(g4s2.length, 4);
+  for (const book of CURRICULUM_INDEX.books) {
+    assert.equal(book.schoolBookConfirmed, false);
+    assert.equal(book.fullTocConfirmed, false);
+    assert.ok(book.supplementsPending.length > 0);
+    if (book.subject === "english") {
+      assert.match(formatBookSeriesLabel(book), /Wonder World（候選/);
+    } else {
+      assert.equal(formatBookSeriesLabel(book), MISSING_FIELD_LABEL);
+    }
+  }
+});
+
+test("main lessons and reading/warmup/review kinds are strictly separated in data and display labels", () => {
+  const cnS1 = getIndexedBooks({ semester: 1, subject: "chinese" })[0];
+  const cnLessons = cnS1.units.filter((u) => u.kind === "lesson");
+  const cnReadings = cnS1.units.filter((u) => u.kind === "reading");
+  assert.equal(cnLessons.length, 12);
+  assert.equal(cnReadings.length, 2);
+  assert.equal(formatUnitIndexLabel(cnLessons[0], "chinese"), "第 1 課");
+  assert.equal(formatUnitIndexLabel(cnReadings[0], "chinese"), "閱讀階梯 1");
+  assert.notEqual(
+    formatUnitIndexLabel(cnLessons[0], "chinese"),
+    formatUnitIndexLabel(cnReadings[0], "chinese"),
+  );
+
+  const enS1 = getIndexedBooks({ semester: 1, subject: "english" })[0];
+  const enWarmup = enS1.units.filter((u) => u.kind === "warmup");
+  const enUnits = enS1.units.filter((u) => u.kind === "unit");
+  const enReviews = enS1.units.filter((u) => u.kind === "review");
+  assert.equal(enWarmup.length, 1);
+  assert.equal(enUnits.length, 4);
+  assert.equal(enReviews.length, 2);
+  assert.equal(formatUnitIndexLabel(enWarmup[0], "english"), "暖身單元");
+  assert.equal(formatUnitIndexLabel(enUnits[0], "english"), "Unit 1");
+  assert.equal(formatUnitIndexLabel(enReviews[0], "english"), "Review 1");
+});
+
+test("three-state separation, release gates, missing fields, and fraction unit positioning are enforced", () => {
+  assert.equal(getPlayableOfficialUnits().length, 0);
+  assert.equal(formatMissingField(null), "待補");
+  assert.equal(formatMissingField(undefined), "待補");
+  assert.equal(formatMissingField(""), "待補");
+  assert.equal(formatMissingField([]), "待補");
+
+  for (const book of CURRICULUM_INDEX.books) {
+    for (const unit of book.units) {
+      assert.equal(unit.alignmentApproved, false);
+      assert.equal(unit.contentReviewStatus, "not_started");
+      assert.equal(unit.releaseEnabled, false);
+      assert.equal(unit.pageRange, null);
+      assert.deepEqual(unit.curriculumCodes, []);
+      assert.deepEqual(unit.learningObjectives, []);
+      assert.deepEqual(unit.questions, []);
+
+      const status = getThreeStageStatus(book, unit);
+      assert.equal(status.publicSource.checked, true);
+      assert.equal(status.physicalBook.confirmed, false);
+      assert.equal(status.gameContent.approved, false);
+      assert.equal(status.gameContent.released, false);
+
+      assert.equal(evaluateUnitReleaseGate(book, unit).canRelease, false);
+    }
+  }
+
+  // evidenceStatus alone or toggling releaseEnabled alone must NOT unlock a formal unit
+  const mathS1 = getIndexedBooks({ semester: 1, subject: "math" })[0];
+  const mathS2 = getIndexedBooks({ semester: 2, subject: "math" })[0];
+  const unit9 = mathS1.units.find((u) => u.number === 9)!;
+  const unit7S2 = mathS2.units.find((u) => u.number === 7)!;
+  assert.equal(unit9.title, "分數");
+  assert.equal(unit7S2.title, "等值分數");
+  assert.equal(PLAYABLE_STAGES[0].isDemoOnly, true);
+  assert.equal(PLAYABLE_STAGES[0].isAlignedToTextbook, false);
+  assert.match(PLAYABLE_STAGES[0].alignmentNotice, /非四上第一單元/);
+
+  const prematurelyEnabled = evaluateUnitReleaseGate(mathS1, {
+    ...unit9,
+    releaseEnabled: true,
+  });
+  assert.equal(prematurelyEnabled.canRelease, false);
+  assert.ok(prematurelyEnabled.blockingReasons.length >= 4);
+
+  // Only passes when every textbook, review, content, and policy gate is met
+  const fullyApproved = evaluateUnitReleaseGate(
+    { ...mathS1, schoolBookConfirmed: true, fullTocConfirmed: true },
+    {
+      ...unit9,
+      alignmentApproved: true,
+      contentReviewStatus: "approved",
+      releaseEnabled: true,
+      questions: [{ id: "approved-sample-1" }],
+    },
+    CURRICULUM_INDEX.releasePolicy.requires,
+  );
+  assert.equal(fullyApproved.canRelease, true);
+  assert.equal(fullyApproved.blockingReasons.length, 0);
+
+  // Validator catches unapproved release violations and unconfirmed alignment
+  const tampered = structuredClone(CURRICULUM_INDEX);
+  tampered.books[0].units[0].releaseEnabled = true;
+  tampered.books[0].units[1].alignmentApproved = true;
+  const tamperedResult = validateCurriculumIndex(tampered);
+  assert.equal(tamperedResult.valid, false);
+  assert.ok(
+    tamperedResult.unapprovedReleaseViolations.includes(
+      tampered.books[0].units[0].id,
+    ),
+  );
+});
+

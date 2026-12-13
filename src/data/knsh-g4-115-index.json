@@ -1,0 +1,1745 @@
+{
+  "schemaVersion": 1,
+  "documentVersion": "1.0",
+  "generatedOn": "2026-12-13",
+  "title": "康軒四年級 115 學年度教材整理",
+  "purpose": "教材範圍候選索引，供人工核對與遊戲架構使用",
+  "baseline": {
+    "academicYear": 115,
+    "gregorianSpan": "2026–2027",
+    "status": "provisional_pending_user_confirmation",
+    "school": null,
+    "schoolSelectionConfirmed": false,
+    "allSubjectsPublisherPreference": "康軒",
+    "englishSeriesCandidate": "Wonder World",
+    "englishVolumes": {
+      "semester1": 3,
+      "semester2": 4
+    }
+  },
+  "developmentOrder": [
+    "g4-s1",
+    "g4-s2",
+    "g5-s1",
+    "g5-s2",
+    "g6-s1",
+    "g6-s2"
+  ],
+  "releasePolicy": {
+    "defaultEnabled": false,
+    "requires": [
+      "school_book_match",
+      "independent_subject_review",
+      "original_content_review",
+      "interaction_and_save_tests"
+    ],
+    "doNotGenerateUnverifiedCurriculumCodes": true
+  },
+  "limitations": [
+    "目錄為公開教材架構的主課文／主單元索引，非完整課本逐頁目次。",
+    "115 學年度為本次整理採用的暫定基準，使用者尚未指定實際使用學年度。",
+    "已查到公開來源不代表孩子學校選用已確認，亦不代表遊戲教材已審核。",
+    "節慶、學習地圖、生字字彙、句型、子節與頁碼尚待實體課本核對。",
+    "現有同分母分數示範只能作工程練習，不能僅依目錄宣稱完成四上第九單元。"
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "康軒 115 國小教材簡介：中年級",
+      "url": "https://945cloud.knsh.com.tw/show/E/expo/pic/textbook_levels_mid/115康軒版國小教材簡介─中年級.pdf",
+      "kind": "publisher",
+      "scope": "國語主課文、閱讀階梯及數學單元架構；簡介不等於完整課本目次"
+    },
+    {
+      "id": "S2",
+      "title": "康軒 115(1) 數學特刊",
+      "url": "https://945cloud.knsh.com.tw/show/E/expo/pic/textbook_levels_low/115(1)數學特刊.pdf",
+      "kind": "publisher",
+      "scope": "四上、四下各十個數學主單元，印刷頁 17"
+    },
+    {
+      "id": "S3",
+      "title": "屏東縣學校公開資料：115 四年級自然科學（康軒）教學計畫",
+      "url": "https://www.cp.ptc.edu.tw/storage/134656/134656_115_B-06_4A.pdf?1784678096=",
+      "kind": "school_plan",
+      "scope": "自然四上、四下各四單元；教學計畫並非出版社課本目次影本"
+    },
+    {
+      "id": "S4",
+      "title": "康軒 YOURCLASS：115上四年級英語電子書 WW3",
+      "url": "https://www.yourclass.com.tw/detail/6864d2d9f6acd16650f3f39e",
+      "kind": "publisher",
+      "scope": "115上、四上、Wonder World 3 冊別對應"
+    },
+    {
+      "id": "S5",
+      "title": "康軒 YOURCLASS：115下四年級英語 Wonder World 4",
+      "url": "https://www.yourclass.com.tw/detail/675ab009d1cb6a6ed351638a",
+      "kind": "publisher",
+      "scope": "115下、四下、Wonder World 4 冊別對應"
+    },
+    {
+      "id": "S6",
+      "title": "桃園市南門國小 115 學年度課程計畫：Wonder World 3–4",
+      "url": "https://eval.gooffice.com.tw/downloadFile.aspx?f=DCA79CA926B596157198301FD39A604613324A0E41AC8FDAF2BDDA63B66826EDBDEAE38CC4195FCF0E72EC919DA5B2C7929863F4F2C1B3CE8A2AEEDF652A3C34&n=CE50A0FCA08C39BF6BE99EE2F8CC2CB3819496E4ECEEF801EEAC136865B78A3260314AA756D3FB3BE10FFD068988B17D6A684E39A3A4320A#page=93",
+      "kind": "school_plan",
+      "scope": "英語主單元及 Get Ready、Review 排序；節慶敘述有疑義，未採用"
+    },
+    {
+      "id": "S7",
+      "title": "興隆國小教師教學網：Wonder World 3",
+      "url": "https://sites.google.com/hlps.tp.edu.tw/etmissamanda/歸檔課程-archived-lessons/wonder-world-3",
+      "kind": "teacher_resource",
+      "scope": "英語第三冊四個主單元英文課名交叉核對；不作 115 年度選書證明"
+    },
+    {
+      "id": "S8",
+      "title": "興隆國小教師教學網：Wonder World 4",
+      "url": "https://sites.google.com/hlps.tp.edu.tw/etmissamanda/歸檔課程-archived-lessons/wonder-world-4",
+      "kind": "teacher_resource",
+      "scope": "英語第四冊四個主單元英文課名交叉核對；不作 115 年度選書證明"
+    },
+    {
+      "id": "S9",
+      "title": "苗栗縣教育處：115 學年度中小學開學上課日",
+      "url": "https://mlc.edu.tw/System/ams/News/Detail.php?ID=53846",
+      "kind": "education_authority",
+      "scope": "115 學年度第一學期於民國 115 年 8 月開學；實際進度依學校"
+    }
+  ],
+  "books": [
+    {
+      "id": "khs-115-g4-s1-chinese",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 1,
+      "subject": "chinese",
+      "volume": "四上（全學段通常為第七冊；待版權頁核對）",
+      "series": null,
+      "evidenceStatus": "publisher_outline_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S1"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s1-chinese-l01",
+          "displayOrder": 1,
+          "kind": "lesson",
+          "number": 1,
+          "title": "水陸小高手",
+          "group": "歡樂好時光",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l02",
+          "displayOrder": 2,
+          "kind": "lesson",
+          "number": 2,
+          "title": "放學後",
+          "group": "歡樂好時光",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l03",
+          "displayOrder": 3,
+          "kind": "lesson",
+          "number": 3,
+          "title": "我的籃球夢",
+          "group": "歡樂好時光",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l04",
+          "displayOrder": 4,
+          "kind": "lesson",
+          "number": 4,
+          "title": "永遠的馬偕",
+          "group": "人物寫真",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l05",
+          "displayOrder": 5,
+          "kind": "lesson",
+          "number": 5,
+          "title": "假如給我三天光明",
+          "group": "人物寫真",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l06",
+          "displayOrder": 6,
+          "kind": "lesson",
+          "number": 6,
+          "title": "攀登生命的高峰",
+          "group": "人物寫真",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-r1",
+          "displayOrder": 7,
+          "kind": "reading",
+          "number": 1,
+          "title": "種樹的人",
+          "group": "閱讀階梯一",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l07",
+          "displayOrder": 8,
+          "kind": "lesson",
+          "number": 7,
+          "title": "美味的一堂課",
+          "group": "放眼看世界",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l08",
+          "displayOrder": 9,
+          "kind": "lesson",
+          "number": 8,
+          "title": "建築界的長頸鹿",
+          "group": "放眼看世界",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l09",
+          "displayOrder": 10,
+          "kind": "lesson",
+          "number": 9,
+          "title": "請到我的家鄉來",
+          "group": "放眼看世界",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l10",
+          "displayOrder": 11,
+          "kind": "lesson",
+          "number": 10,
+          "title": "奇幻旋律",
+          "group": "魔法變變變",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l11",
+          "displayOrder": 12,
+          "kind": "lesson",
+          "number": 11,
+          "title": "兔子先生等等我",
+          "group": "魔法變變變",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-l12",
+          "displayOrder": 13,
+          "kind": "lesson",
+          "number": 12,
+          "title": "老鞋匠和小精靈",
+          "group": "魔法變變變",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-chinese-r2",
+          "displayOrder": 14,
+          "kind": "reading",
+          "number": 2,
+          "title": "國王的噴泉",
+          "group": "閱讀階梯二",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "學習地圖／統整活動正式名稱、插入位置及頁碼",
+        "各課生字、語詞、句型、習作與補充篇章"
+      ]
+    },
+    {
+      "id": "khs-115-g4-s2-chinese",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 2,
+      "subject": "chinese",
+      "volume": "四下（全學段通常為第八冊；待版權頁核對）",
+      "series": null,
+      "evidenceStatus": "publisher_outline_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S1"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s2-chinese-l01",
+          "displayOrder": 1,
+          "kind": "lesson",
+          "number": 1,
+          "title": "一束鮮花",
+          "group": "擁抱正能量",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l02",
+          "displayOrder": 2,
+          "kind": "lesson",
+          "number": 2,
+          "title": "心動不如行動",
+          "group": "擁抱正能量",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l03",
+          "displayOrder": 3,
+          "kind": "lesson",
+          "number": 3,
+          "title": "選拔動物之星",
+          "group": "擁抱正能量",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l04",
+          "displayOrder": 4,
+          "kind": "lesson",
+          "number": 4,
+          "title": "米食飄香",
+          "group": "文化廣角鏡",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l05",
+          "displayOrder": 5,
+          "kind": "lesson",
+          "number": 5,
+          "title": "讀書報告——藍色小洋裝",
+          "group": "文化廣角鏡",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l06",
+          "displayOrder": 6,
+          "kind": "lesson",
+          "number": 6,
+          "title": "我愛鹿港",
+          "group": "文化廣角鏡",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-r1",
+          "displayOrder": 7,
+          "kind": "reading",
+          "number": 1,
+          "title": "她是我姐姐",
+          "group": "閱讀階梯一",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l07",
+          "displayOrder": 8,
+          "kind": "lesson",
+          "number": 7,
+          "title": "未來的模樣",
+          "group": "科技無極限",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l08",
+          "displayOrder": 9,
+          "kind": "lesson",
+          "number": 8,
+          "title": "動物老師的智慧",
+          "group": "科技無極限",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l09",
+          "displayOrder": 10,
+          "kind": "lesson",
+          "number": 9,
+          "title": "向太空出發",
+          "group": "科技無極限",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l10",
+          "displayOrder": 11,
+          "kind": "lesson",
+          "number": 10,
+          "title": "小青蛙想看海",
+          "group": "故事變變變",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l11",
+          "displayOrder": 12,
+          "kind": "lesson",
+          "number": 11,
+          "title": "窗前的月光",
+          "group": "故事變變變",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-l12",
+          "displayOrder": 13,
+          "kind": "lesson",
+          "number": 12,
+          "title": "如來佛的手掌心",
+          "group": "故事變變變",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-chinese-r2",
+          "displayOrder": 14,
+          "kind": "reading",
+          "number": 2,
+          "title": "南安小熊回家",
+          "group": "閱讀階梯二",
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "學習地圖／統整活動正式名稱、插入位置及頁碼",
+        "各課生字、語詞、句型、習作與補充篇章"
+      ],
+      "groupNameNotes": "第四單元群組名稱依公開簡介，待實體課本複核。"
+    },
+    {
+      "id": "khs-115-g4-s1-math",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 1,
+      "subject": "math",
+      "volume": "四上",
+      "series": null,
+      "evidenceStatus": "publisher_outline_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s1-math-u01",
+          "displayOrder": 1,
+          "kind": "unit",
+          "number": 1,
+          "title": "一億以內的數",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u02",
+          "displayOrder": 2,
+          "kind": "unit",
+          "number": 2,
+          "title": "整數的乘法",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u03",
+          "displayOrder": 3,
+          "kind": "unit",
+          "number": 3,
+          "title": "角度",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u04",
+          "displayOrder": 4,
+          "kind": "unit",
+          "number": 4,
+          "title": "整數的除法",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u05",
+          "displayOrder": 5,
+          "kind": "unit",
+          "number": 5,
+          "title": "公里",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u06",
+          "displayOrder": 6,
+          "kind": "unit",
+          "number": 6,
+          "title": "三角形",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u07",
+          "displayOrder": 7,
+          "kind": "unit",
+          "number": 7,
+          "title": "小數",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u08",
+          "displayOrder": 8,
+          "kind": "unit",
+          "number": 8,
+          "title": "整數四則計算",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u09",
+          "displayOrder": 9,
+          "kind": "unit",
+          "number": 9,
+          "title": "分數",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-math-u10",
+          "displayOrder": 10,
+          "kind": "unit",
+          "number": 10,
+          "title": "統計圖",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "學習加油讚／複習、探究、閱讀及其他補充活動名稱與位置",
+        "子節題名、頁碼及本年度修訂"
+      ]
+    },
+    {
+      "id": "khs-115-g4-s2-math",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 2,
+      "subject": "math",
+      "volume": "四下",
+      "series": null,
+      "evidenceStatus": "publisher_outline_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S1",
+        "S2"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s2-math-u01",
+          "displayOrder": 1,
+          "kind": "unit",
+          "number": 1,
+          "title": "多位數的乘與除",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u02",
+          "displayOrder": 2,
+          "kind": "unit",
+          "number": 2,
+          "title": "四邊形",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u03",
+          "displayOrder": 3,
+          "kind": "unit",
+          "number": 3,
+          "title": "概數",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u04",
+          "displayOrder": 4,
+          "kind": "unit",
+          "number": 4,
+          "title": "數量規律",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u05",
+          "displayOrder": 5,
+          "kind": "unit",
+          "number": 5,
+          "title": "小數乘法",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u06",
+          "displayOrder": 6,
+          "kind": "unit",
+          "number": 6,
+          "title": "周長與面積",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u07",
+          "displayOrder": 7,
+          "kind": "unit",
+          "number": 7,
+          "title": "等值分數",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u08",
+          "displayOrder": 8,
+          "kind": "unit",
+          "number": 8,
+          "title": "簡化計算",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u09",
+          "displayOrder": 9,
+          "kind": "unit",
+          "number": 9,
+          "title": "時間的計算",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-math-u10",
+          "displayOrder": 10,
+          "kind": "unit",
+          "number": 10,
+          "title": "立方公分",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "publisher_outline_checked",
+          "sourceIds": [
+            "S1",
+            "S2"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "學習加油讚／複習、探究、閱讀及其他補充活動名稱與位置",
+        "子節題名、頁碼及本年度修訂"
+      ]
+    },
+    {
+      "id": "khs-115-g4-s1-science",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 1,
+      "subject": "science",
+      "volume": "四上",
+      "series": null,
+      "evidenceStatus": "school_plan_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S3"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s1-science-u01",
+          "displayOrder": 1,
+          "kind": "unit",
+          "number": 1,
+          "title": "地表的靜與動",
+          "group": null,
+          "scopeSummary": "辨認地表材料，觀察地表變化，練習地震避難。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-science-u02",
+          "displayOrder": 2,
+          "kind": "unit",
+          "number": 2,
+          "title": "水生生物與環境",
+          "group": null,
+          "scopeSummary": "比較水域生物的生活環境、適應方式及環境保護。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-science-u03",
+          "displayOrder": 3,
+          "kind": "unit",
+          "number": 3,
+          "title": "有趣的聲光現象",
+          "group": null,
+          "scopeSummary": "觀察聲音的形成與傳遞、光的行進與反射及生活應用。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-science-u04",
+          "displayOrder": 4,
+          "kind": "unit",
+          "number": 4,
+          "title": "好玩的電路",
+          "group": null,
+          "scopeSummary": "組成通路，比較電路接法，建立正確用電觀念。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "學習加油讚／複習、探究、閱讀及其他補充活動名稱與位置",
+        "子節題名、頁碼及本年度修訂"
+      ]
+    },
+    {
+      "id": "khs-115-g4-s2-science",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 2,
+      "subject": "science",
+      "volume": "四下",
+      "series": null,
+      "evidenceStatus": "school_plan_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S3"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s2-science-u01",
+          "displayOrder": 1,
+          "kind": "unit",
+          "number": 1,
+          "title": "白天和夜晚的天空",
+          "group": null,
+          "scopeSummary": "比較日夜景象，記錄太陽方位與月亮外觀的變化。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-science-u02",
+          "displayOrder": 2,
+          "kind": "unit",
+          "number": 2,
+          "title": "水的移動",
+          "group": null,
+          "scopeSummary": "觀察毛細、虹吸及連通管現象。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-science-u03",
+          "displayOrder": 3,
+          "kind": "unit",
+          "number": 3,
+          "title": "昆蟲大解密",
+          "group": null,
+          "scopeSummary": "辨認昆蟲構造，觀察生活方式、成長及其環境角色。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-science-u04",
+          "displayOrder": 4,
+          "kind": "unit",
+          "number": 4,
+          "title": "自然資源與利用",
+          "group": null,
+          "scopeSummary": "認識能源與自然資源，討論使用方式和開發影響。",
+          "evidenceStatus": "school_plan_checked",
+          "sourceIds": [
+            "S3"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "學習加油讚／複習、探究、閱讀及其他補充活動名稱與位置",
+        "子節題名、頁碼及本年度修訂"
+      ]
+    },
+    {
+      "id": "khs-115-g4-s1-english",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 1,
+      "subject": "english",
+      "volume": "3",
+      "series": "Wonder World",
+      "evidenceStatus": "series_official_toc_school_plan_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S4",
+        "S6",
+        "S7"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s1-english-gr",
+          "displayOrder": 1,
+          "kind": "warmup",
+          "number": null,
+          "title": "Get Ready",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S4",
+            "S6",
+            "S7"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-english-u01",
+          "displayOrder": 2,
+          "kind": "unit",
+          "number": 1,
+          "title": "The Big Wind",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S4",
+            "S6",
+            "S7"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-english-u02",
+          "displayOrder": 3,
+          "kind": "unit",
+          "number": 2,
+          "title": "Going Back Home",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S4",
+            "S6",
+            "S7"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-english-r1",
+          "displayOrder": 4,
+          "kind": "review",
+          "number": 1,
+          "title": "Review 1",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S4",
+            "S6",
+            "S7"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-english-u03",
+          "displayOrder": 5,
+          "kind": "unit",
+          "number": 3,
+          "title": "Be Honest",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S4",
+            "S6",
+            "S7"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-english-u04",
+          "displayOrder": 6,
+          "kind": "unit",
+          "number": 4,
+          "title": "Earthquake Drill",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S4",
+            "S6",
+            "S7"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s1-english-r2",
+          "displayOrder": 7,
+          "kind": "review",
+          "number": 2,
+          "title": "Review 2",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S4",
+            "S6",
+            "S7"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "Culture & Festival 節慶名稱與位置",
+        "各課完整字彙、句型與發音進度",
+        "附錄、字彙表、歌曲與其他補充內容"
+      ]
+    },
+    {
+      "id": "khs-115-g4-s2-english",
+      "academicYear": 115,
+      "publisher": "康軒",
+      "grade": 4,
+      "semester": 2,
+      "subject": "english",
+      "volume": "4",
+      "series": "Wonder World",
+      "evidenceStatus": "series_official_toc_school_plan_checked",
+      "schoolBookConfirmed": false,
+      "fullTocConfirmed": false,
+      "sourceIds": [
+        "S5",
+        "S6",
+        "S8"
+      ],
+      "units": [
+        {
+          "id": "khs-115-g4-s2-english-gr",
+          "displayOrder": 1,
+          "kind": "warmup",
+          "number": null,
+          "title": "Get Ready",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-english-u01",
+          "displayOrder": 2,
+          "kind": "unit",
+          "number": 1,
+          "title": "A Dollhouse for Jello",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-english-u02",
+          "displayOrder": 3,
+          "kind": "unit",
+          "number": 2,
+          "title": "A Video Call from Boka",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-english-r1",
+          "displayOrder": 4,
+          "kind": "review",
+          "number": 1,
+          "title": "Review 1",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-english-u03",
+          "displayOrder": 5,
+          "kind": "unit",
+          "number": 3,
+          "title": "Let's Have Lunch",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-english-u04",
+          "displayOrder": 6,
+          "kind": "unit",
+          "number": 4,
+          "title": "At the Zoo",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        },
+        {
+          "id": "khs-115-g4-s2-english-r2",
+          "displayOrder": 7,
+          "kind": "review",
+          "number": 2,
+          "title": "Review 2",
+          "group": null,
+          "scopeSummary": null,
+          "evidenceStatus": "series_official_toc_school_plan_checked",
+          "sourceIds": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "alignmentApproved": false,
+          "contentReviewStatus": "not_started",
+          "releaseEnabled": false,
+          "pageRange": null,
+          "curriculumCodes": [],
+          "learningObjectives": [],
+          "questions": []
+        }
+      ],
+      "supplementsPending": [
+        "Culture & Festival 節慶名稱與位置",
+        "各課完整字彙、句型與發音進度",
+        "附錄、字彙表、歌曲與其他補充內容"
+      ]
+    }
+  ]
+}

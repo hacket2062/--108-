@@ -21,8 +21,10 @@ import {
   formatMissingField,
   formatUnitIndexLabel,
   getEvidenceStatusLabel,
+  getContentReviewStatusLabel,
   getIndexedBooks,
   getPlayableOfficialUnits,
+  evaluateUnitReleaseGate,
   getThreeStageStatus,
   getUnitKindLabel,
   validateCurriculumIndex,
@@ -62,6 +64,14 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
 
   const validation = useMemo(() => validateCurriculumIndex(CURRICULUM_INDEX), []);
   const playableOfficialUnits = useMemo(() => getPlayableOfficialUnits(), []);
+  const allStatuses = useMemo(() => CURRICULUM_INDEX.books.flatMap(book =>
+    book.units.map(unit => getThreeStageStatus(book, unit))), []);
+  const checkedBookCount = CURRICULUM_INDEX.books.filter(book =>
+    CURRICULUM_INDEX.baseline.schoolSelectionConfirmed &&
+    book.schoolBookConfirmed && book.fullTocConfirmed).length;
+  const alignedUnitCount = allStatuses.filter(s => s.physicalBook.confirmed).length;
+  const approvedUnitCount = allStatuses.filter(s => s.gameContent.approved).length;
+  const sourceCheckedCount = allStatuses.filter(s => s.publicSource.checked).length;
   const filteredBooks = useMemo(
     () =>
       getIndexedBooks({
@@ -83,9 +93,9 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
 
   return (
     <Modal titleId="curriculum-modal-title" onClose={onClose}>
-      <div className="flex w-full flex-col bg-[#FFFDF7] text-[#172B44]">
+      <div className="flex min-w-0 w-full flex-col break-words bg-[#FFFDF7] text-[#172B44]">
         {/* 頂部標題列 */}
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#E6DFCE] bg-[#FFFDF7]/95 px-4 py-3.5 backdrop-blur-xs sm:px-5 sm:py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E6DFCE] bg-[#FFFDF7] px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <p className="text-xs font-bold tracking-wide text-[#8A621B]">
               成人／教研核對檢視 · 一般孩子畫面不顯示空關卡
@@ -98,8 +108,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
             </h2>
             <p className="mt-0.5 text-xs text-[#486581]">
               版本 {CURRICULUM_INDEX.documentVersion}（整理日期{" "}
-              {CURRICULUM_INDEX.generatedOn}）｜來源檔：
-              <span className="font-math">src/data/knsh-g4-115-index.json</span>
+              {CURRICULUM_INDEX.generatedOn}）｜僅供成人核對，未核准教材不開放遊玩
             </p>
           </div>
           <button
@@ -201,7 +210,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                   狀態一：公開資料查核（evidenceStatus）
                 </div>
                 <p className="mt-1 leading-relaxed text-sky-900">
-                  目前 8 冊、70 筆已完成公開來源架構查核（出版社簡介／學校計畫／系列官方簡介），但
+                  目前 {validation.bookCount} 冊、{sourceCheckedCount} 筆已有公開來源架構查核紀錄（出版社簡介／學校計畫／系列官方簡介），但
                   <strong>不等於完整逐頁課本目次</strong>，亦不代表學校已選用。
                 </p>
               </div>
@@ -210,10 +219,8 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                   狀態二：實際課本與選書核對
                 </div>
                 <p className="mt-1 leading-relaxed text-amber-900">
-                  目前 <strong>0 / 8 冊</strong> 確認學校選書與完整目次，
-                  <strong>0 / 70 筆</strong> 完成課本對照核准（
-                  <span className="font-math">alignmentApproved = false</span>
-                  ）。
+                  目前 <strong>{checkedBookCount} / {validation.bookCount} 冊</strong> 確認學校選書與完整目次，
+                  <strong>{alignedUnitCount} / {validation.unitCount} 筆</strong> 完成課本對照核准。
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
@@ -221,9 +228,8 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                   狀態三：遊戲教材學科審核與開放
                 </div>
                 <p className="mt-1 leading-relaxed text-slate-700">
-                  目前 <strong>0 / 70 筆</strong> 通過審核或開放（
-                  <span className="font-math">releaseEnabled = false</span>
-                  ）。公開資料查核絕不會自動開放任何單元。
+                  目前 <strong>{approvedUnitCount} / {validation.unitCount} 筆</strong> 通過學科審核，
+                  <strong>{playableOfficialUnits.length} 筆</strong> 通過全部開放門檻。公開資料查核不會自動開放任何單元。
                 </p>
               </div>
             </div>
@@ -248,7 +254,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   索引一致性檢核：
                   {validation.valid
-                    ? "通過（8 冊／70 筆 ID 唯一、四上四下分離、待補欄位完整保留）"
+                    ? `通過（${validation.bookCount} 冊／${validation.unitCount} 筆，ID、來源與開放條件有效）`
                     : `發現 ${validation.errors.length} 項異常`}
                 </span>
                 <span className="text-[#486581]">
@@ -260,6 +266,9 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                 </span>
               </div>
             </div>
+            {!validation.valid && <ul role="alert" className="mt-3 list-disc pl-5 text-xs text-rose-900">
+              {validation.errors.map((error, i) => <li key={i}>{error}</li>)}
+            </ul>}
           </section>
 
           {/* 3. 學期與科目篩選列 */}
@@ -345,7 +354,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
             {filteredBooks.map((book) => {
               const isCollapsed = Boolean(collapsedBookIds[book.id]);
               const releasedInBook = book.units.filter(
-                (u) => u.releaseEnabled,
+                (u) => evaluateUnitReleaseGate(book, u).canRelease,
               ).length;
               const semesterTag =
                 book.semester === 1 ? "四上（優先開發）" : "四下（僅建立索引）";
@@ -419,7 +428,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                       </div>
                       <div className="text-slate-700">
                         <span className="font-bold">3. 正式開放：</span>
-                        {releasedInBook} / {book.units.length} 筆（全面未開放）
+                        {releasedInBook} / {book.units.length} 筆（依完整門檻檢核）
                       </div>
                     </div>
 
@@ -453,6 +462,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                         return (
                           <div
                             key={unit.id}
+                            data-testid={`curriculum-unit-${unit.id}`}
                             className={`flex flex-col gap-2 px-3.5 py-3 text-xs sm:px-4 ${
                               isSpecialKind ? "bg-[#FAF8F2]" : "bg-white"
                             }`}
@@ -480,7 +490,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                                   </span>
                                 )}
                               </div>
-                              <span className="font-math text-[11px] text-[#627D98]">
+                              <span className="min-w-0 break-all font-math text-[11px] text-[#627D98]">
                                 {unit.id}
                               </span>
                             </div>
@@ -522,7 +532,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                                 {formatMissingField(unit.learningObjectives)}
                               </div>
                               <div>
-                                原創題數：{unit.questions.length}（待審核）
+                                原創題數：{unit.questions.length}（{getContentReviewStatusLabel(unit.contentReviewStatus)}）
                               </div>
                             </div>
                           </div>
@@ -580,9 +590,10 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
                     </span>
                   </div>
                   <p className="text-[#334E68]">查核範圍：{src.scope}</p>
-                  <p className="font-math break-all text-[11px] text-[#627D98]">
-                    參考網址：{src.url}
-                  </p>
+                  <a href={src.url} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] max-w-full items-center break-all text-xs font-bold text-sky-800 underline">
+                    開啟 {src.id} 公開來源（另開分頁）
+                  </a>
                 </div>
               ))}
             </div>
@@ -602,7 +613,7 @@ export const CurriculumModal: React.FC<CurriculumModalProps> = ({
         </div>
 
         {/* 底部關閉列 */}
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DFCE] bg-[#FFFDF7]/95 px-4 py-3 backdrop-blur-xs sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DFCE] bg-[#FFFDF7] px-4 py-3 sm:px-5">
           <p className="text-xs text-[#486581]">
             正式開放單元：{playableOfficialUnits.length} 筆｜一般孩子端僅開放 1
             個成人陪同工程試玩關卡

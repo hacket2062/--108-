@@ -1,0 +1,83 @@
+{
+  "reviewedCommit": "59f4ceb7ffa384d46d75e8da47e8e7b3b167612c",
+  "checkedOn": "2026-12-13",
+  "sourceFilesVerified": 51,
+  "originalIndexPreserved": true,
+  "unitTests": {
+    "passed": 21,
+    "failed": 0
+  },
+  "typecheck": "passed",
+  "build": {
+    "passed": true,
+    "jsKB": 367.81,
+    "jsGzipKB": 107.16,
+    "cssKB": 32.24,
+    "cssGzipKB": 7.2
+  },
+  "browser": {
+    "results": [
+      {
+        "name": "adult gate, modal inertness and focus containment",
+        "ok": true
+      },
+      {
+        "name": "review remains, reload resumes accepted answer, latest preferences survive, duplicate continue once",
+        "ok": true
+      },
+      {
+        "name": "restart cancel preserves run and pause keyboard restores focus",
+        "ok": true
+      },
+      {
+        "name": "complete victory records one clear",
+        "ok": true
+      },
+      {
+        "name": "corrupt and future saves are preserved; explicit archive recovery",
+        "ok": true
+      },
+      {
+        "name": "storage quota failure remains visible and never says saved",
+        "ok": true
+      },
+      {
+        "name": "two tabs never overwrite a newer save",
+        "ok": true
+      },
+      {
+        "name": "mobile/tablet/desktop large type no horizontal overflow, 44px controls, scrollable dialogs",
+        "ok": true
+      },
+      {
+        "name": "200% text scaling reflows and pause remains usable",
+        "ok": true
+      },
+      {
+        "name": "curriculum preserves 8 books and 70 rows; all semester and subject filters agree",
+        "ok": true
+      },
+      {
+        "name": "curriculum filters remain clickable at 320px and 200% text; dialog has no horizontal overflow",
+        "ok": true
+      }
+    ],
+    "pageErrors": [],
+    "externalRequests": []
+  },
+  "changedFiles": [
+    "scripts/browser-checks.mjs",
+    "src/components/CurriculumModal.tsx",
+    "src/config/curriculum.ts",
+    "src/game/gameLogic.test.ts"
+  ],
+  "officialReleasedUnits": 0,
+  "saveVersion": 2,
+  "limits": [
+    "cached dependency installation; no clean install or vulnerability scan",
+    "Chrome only; no physical iOS/Android or screen-reader certification",
+    "no child study or subject-expert approval",
+    "question shape checks are completeness checks, not mathematical or pedagogy certification"
+  ],
+  "remoteUpload": "See GitHub PR history for final upload and merge status"
+}

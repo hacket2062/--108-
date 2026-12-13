@@ -429,7 +429,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／7 關").waitFor();
+    await trail.getByText("本機已完成 0／8 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -484,7 +484,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／7 關").waitFor();
+    await trail.getByText("本機已完成 1／8 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -620,6 +620,45 @@ try {
     assert.equal(await answerBox(page).inputValue(), "60");
     await answerBox(page).press("Enter");
     await button(page, "看完解析，繼續").waitFor();
+  }, { width: 320, height: 844 });
+
+  await run("route segments switch units and five distance questions persist through practice and transfer", async page => {
+    await page.goto(normal + "/distance-preview");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "星庫路線里程", exact: true }).count(), 0);
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("link", { name: /星庫路線里程/ }).click();
+    await button(page, "開始練習").click();
+    const board = page.getByRole("region", { name: "路線換算", exact: true });
+    await board.waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    assert.equal(await board.getByText("1 公里", { exact: true }).count(), 3);
+    await button(page, "用公尺看每段").click();
+    assert.equal(await board.getByText("1,000 公尺", { exact: true }).count(), 3);
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+    await submit(page, "3000");
+    await page.reload();
+    await button(page, "繼續練習").click();
+    await page.getByText("3,000 公尺", { exact: true }).waitFor();
+    await confirm(page);
+    await board.getByText("350 公尺", { exact: true }).waitFor();
+    await submit(page, "2350");
+    await confirm(page);
+    await board.getByText("？公尺", { exact: true }).waitFor();
+    await submit(page, "600");
+    await confirm(page);
+    await answerBox(page).waitFor();
+    assert.equal(await board.count(), 0);
+    await submit(page, "100");
+    await confirm(page);
+    await submit(page, "3400");
+    await confirm(page);
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+    assert.equal((await loadUnit(page, "zhiguang_108_distance_preview_v1")).records.length, 5);
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

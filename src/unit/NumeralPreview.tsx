@@ -5,6 +5,8 @@ import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { ANGLE_UNIT } from "./angleContent";
 import { AngleBoard } from "./AngleControls";
 import { DIVISION_UNIT } from "./divisionContent";
+import { DISTANCE_UNIT } from "./distanceContent";
+import { DistanceBoard } from "./DistanceControls";
 import { DivisionAnswer, DivisionFields } from "./DivisionControls";
 import { WrittenCalculation, type WrittenOperation } from "./WrittenCalculation";
 import { ArithmeticAnswer, ArithmeticBoard } from "./ArithmeticControls";
@@ -73,6 +75,13 @@ const exercises = {
     invalid: "請分別輸入商和餘數。剛好分完時，餘數填 0。",
     retry: "再試一次。用除數乘以商，再加上餘數，看看能不能得到原來的數。",
     download: "zhiguang-division-preview.json",
+  },
+  distance: {
+    practiceLabel: "換算引導練習",
+    intro: "先把公里分段換成公尺，再練習計算路線差與合計。",
+    invalid: "請輸入公尺數，只填數字。",
+    retry: "再試一次。先把整公里換成公尺，再依題意合計或求差。",
+    download: "zhiguang-distance-preview.json",
   },
 } satisfies Record<MathPreviewMode, {
   practiceLabel: string; intro: string; invalid: string; retry: string; download: string;
@@ -283,7 +292,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const multiplication = mode === "multiplication" ? MULTIPLICATION_UNIT.questions[index] : undefined;
   const division = mode === "division" ? DIVISION_UNIT.questions[index] : undefined;
   const angle = mode === "angle" ? ANGLE_UNIT.questions[index] : undefined;
+  const distance = mode === "distance" ? DISTANCE_UNIT.questions[index] : undefined;
   const writtenOperands = calculation?.operands ?? multiplication?.factors ?? division?.operands;
+  const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide);
   const writtenOperation: WrittenOperation = calculation?.operation ?? (division ? "÷" : "×");
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
@@ -292,7 +303,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
 
   return (
     <main className={"academy-canvas min-h-dvh px-3 py-5 sm:px-6 sm:py-10"
-      + (entered && save?.phase === "answer" && (writtenOperands || angle) ? " calculation-screen" : "")}>
+      + (entered && save?.phase === "answer" && hasWorkspace ? " calculation-screen" : "")}>
       <div className="calculation-shell mx-auto flex max-w-2xl flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <a href="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-[#1e3a5f]">
@@ -337,7 +348,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               <StarArchiveScene />
               <p>{exercise.intro}</p>
               <p className="text-sm text-[#37526d]">
-                {mode === "angle" ? "練習量出 0° 到 180° 的角。" : "範圍是 0 到 99,999,999。"}
+                {mode === "angle" ? "練習量出 0° 到 180° 的角。"
+                  : mode === "distance" ? "每題都用公尺作答。" : "範圍是 0 到 99,999,999。"}
                 進度存在這個瀏覽器。
               </p>
               <button className={primary} disabled={busy} onClick={() => begin()}>
@@ -381,6 +393,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 {(mode === "multiplication" || mode === "angle") && (
                   <a className={secondary} href={MATH_PREVIEWS.division.path}>挑戰整數除法</a>
                 )}
+                {mode === "division" && (
+                  <a className={secondary} href={MATH_PREVIEWS.distance.path}>挑戰路線里程</a>
+                )}
               </div>
             </div>
           ) : question && record && save ? (
@@ -406,6 +421,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     : multiplication ? <MultiplicationAnswer factors={multiplication.factors} answer={multiplication.answer} />
                     : division ? <DivisionAnswer operands={division.operands} answer={division.answer} />
                     : angle ? <p className="font-bold">正確角度 <span className="font-math">{angle.answer}°</span></p>
+                    : distance ? <p className="font-bold">正確距離 <span className="font-math">{Number(distance.answer).toLocaleString("zh-TW")} 公尺</span></p>
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -420,8 +436,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               ) : (
                 <>
                   {mode === "writing" && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
-                  <div className={writtenOperands || angle ? "calculation-workspace" : undefined}>
+                  <div className={hasWorkspace ? "calculation-workspace" : undefined}>
                     {angle && <AngleBoard key={question.id} question={angle} />}
+                    {distance?.guide && <DistanceBoard key={question.id} guide={distance.guide} />}
                     {writtenOperands && (
                       <div className="min-w-0 space-y-2">
                         {question.phase === "practice" || record.writtenCalculationShown ? (
@@ -456,7 +473,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                             className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
                             onChange={event => changeDraft(event.target.value)} />
                           <p id="numeral-format" className="text-sm text-[#37526d]">
-                          {angle ? "只填度數，不加 ° 符號。" : <>直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</>}
+                          {angle ? "只填度數，不加 ° 符號。"
+                            : distance ? "只填公尺數。" : <>直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</>}
                         </p>
                         </>
                       )}

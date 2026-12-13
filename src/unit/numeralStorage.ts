@@ -2,6 +2,7 @@ import { ANGLE_UNIT } from "./angleContent";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { DIVISION_UNIT } from "./divisionContent";
+import { DISTANCE_UNIT } from "./distanceContent";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { READING_UNIT } from "./readingContent";
 import type { MathPreviewMode } from "./mathPreviewCatalog";
@@ -34,6 +35,11 @@ export const ANGLE_STORAGE = {
   key: ANGLE_KEY, backupKey: ANGLE_KEY + "_last_good", unit: ANGLE_UNIT,
 };
 
+const DISTANCE_KEY = "zhiguang_108_distance_preview_v1";
+export const DISTANCE_STORAGE = {
+  key: DISTANCE_KEY, backupKey: DISTANCE_KEY + "_last_good", unit: DISTANCE_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
@@ -42,6 +48,7 @@ export const MATH_STORAGE = {
   multiplication: MULTIPLICATION_STORAGE,
   angle: ANGLE_STORAGE,
   division: DIVISION_STORAGE,
+  distance: DISTANCE_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;

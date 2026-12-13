@@ -17,7 +17,7 @@ export interface UnitDefinition {
   unitId: string;
   contentVersion: number;
   questions: readonly UnitQuestion[];
-  parseAnswer(value: string): string | null;
+  parseAnswer(value: string, index: number): string | null;
 }
 
 interface QuestionRecord {
@@ -136,7 +136,7 @@ export function applyUnitAction(save: UnitSave, action: UnitAction, unit = WRITI
     records[index] = { ...record, hintLevel, supportExposed: true };
     return { ...save, records };
   }
-  const value = unit.parseAnswer(save.draft);
+  const value = unit.parseAnswer(save.draft, index);
   if (value === null) return save;
   const correct = value === unit.questions[index].answer;
   records[index] = {
@@ -194,7 +194,7 @@ export function isUnitSave(value: unknown, unit = WRITING_UNIT): value is UnitSa
       (visited && !seen.has(q.id)) || (!visited && (r.repeated || r.hintLevel !== 0))) return false;
     if (r.firstAnswer === null) return !correct && r.wrongAttempts === 0;
     return visited && object(r.firstAnswer) && typeof r.firstAnswer.value === "string" &&
-      unit.parseAnswer(r.firstAnswer.value) === r.firstAnswer.value &&
+      unit.parseAnswer(r.firstAnswer.value, index) === r.firstAnswer.value &&
       r.firstAnswer.correct === (r.firstAnswer.value === q.answer) &&
       (r.firstAnswer.correct ? correct && r.wrongAttempts === 0 : r.wrongAttempts > 0);
   });

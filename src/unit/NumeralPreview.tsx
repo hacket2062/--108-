@@ -2,13 +2,42 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./ComparisonControls";
+import { ReadingAnswer, ReadingChoices, ReadingPrompt } from "./ReadingControls";
+import { MATH_PREVIEWS, type MathPreviewMode } from "./mathPreviewCatalog";
 import { playCorrectSound, playHintSound, playTapSound, playVictorySound } from "../utils/sound";
 import { StarArchiveScene } from "./StarArchiveScene";
 import {
   applyUnitAction, MAX_DRAFT_LENGTH, normalizeDigits, startUnit, summarize,
-  type UnitAction, type UnitSave,
+  type UnitAction, type UnitDefinition, type UnitSave,
 } from "./numeralSession";
-import { COMPARISON_STORAGE, persistUnit, readUnit, WRITING_STORAGE, type LoadedUnit } from "./numeralStorage";
+import { COMPARISON_STORAGE, persistUnit, readUnit, READING_STORAGE, WRITING_STORAGE, type LoadedUnit } from "./numeralStorage";
+
+const exercises = {
+  writing: {
+    scope: WRITING_STORAGE,
+    practiceLabel: "位值盤練習",
+    intro: "把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。",
+    invalid: "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。",
+    retry: "再試一次。看看每個數字放在哪一位。",
+    download: "zhiguang-numeral-preview.json",
+  },
+  comparison: {
+    scope: COMPARISON_STORAGE,
+    practiceLabel: "位值比較練習",
+    intro: "先用位值表比較三組大數，再自己判斷兩組生活情境的數量。",
+    invalid: "請先選一個大小關係。",
+    retry: "再試一次。先比位數，位數相同就從最高位開始比。",
+    download: "zhiguang-comparison-preview.json",
+  },
+  reading: {
+    scope: READING_STORAGE,
+    practiceLabel: "位值讀數練習",
+    intro: "先用位值表讀出兩個大數，再從兩張生活情境報表找出正確的中文數名。",
+    invalid: "請先選一個中文數名。",
+    retry: "再試一次。分開看萬級和個級，也注意 0 所在的位置。",
+    download: "zhiguang-reading-preview.json",
+  },
+};
 
 const primary = "rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#152b47] disabled:opacity-60";
 const secondary = "rounded-xl border border-[#d4c5a2] bg-white px-4 py-2 font-bold text-[#1e3a5f] hover:bg-[#f4f8fd] disabled:opacity-60";
@@ -46,10 +75,11 @@ function explainError(error: unknown) {
     : error instanceof Error ? error.message : "進度尚未保存。";
 }
 
-export default function NumeralPreview({ comparison = false }: { comparison?: boolean }) {
-  const scope = comparison ? COMPARISON_STORAGE : WRITING_STORAGE;
-  const { key, backupKey, unit } = scope;
-  const practiceLabel = comparison ? "位值比較練習" : "位值盤練習";
+export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
+  const exercise = exercises[mode];
+  const { scope, practiceLabel } = exercise;
+  const { key, backupKey } = scope;
+  const unit: UnitDefinition = scope.unit;
   const [initial] = useState(() => {
     try {
       return { loaded: readUnit(localStorage, scope), issue: null };
@@ -174,17 +204,13 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (actionLock.current || issueRef.current) return;
-    if (unit.parseAnswer(draft) === null) {
-      setFeedback(comparison
-        ? "請先選一個大小關係。"
-        : "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。");
+    if (unit.parseAnswer(draft, index) === null) {
+      setFeedback(exercise.invalid);
       return;
     }
     perform(update({ type: "submit" }), next => {
       if (next?.phase === "answer") {
-        setFeedback(comparison
-          ? "再試一次。先比位數，位數相同就從最高位開始比。"
-          : "再試一次。看看每個數字放在哪一位。");
+        setFeedback(exercise.retry);
       }
       if (next?.phase === "review") playCorrectSound(!soundEnabled);
       setDraft(next?.draft ?? "");
@@ -202,7 +228,7 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
       const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = comparison ? "zhiguang-comparison-preview.json" : "zhiguang-numeral-preview.json";
+      link.download = exercise.download;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
@@ -212,7 +238,7 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
 
   const index = unit.questions.findIndex(question => question.id === save?.questionId);
   const question = unit.questions[index];
-  const pair = comparison ? COMPARISON_UNIT.questions[index]?.pair : undefined;
+  const pair = mode === "comparison" ? COMPARISON_UNIT.questions[index]?.pair : undefined;
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
   const practiceCount = unit.questions.filter(item => item.phase === "practice").length;
@@ -245,7 +271,7 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
           <div className="flex items-start gap-3">
             <BookOpen aria-hidden="true" className="mt-1 shrink-0 text-[#1e3a5f]" />
             <div className="min-w-0">
-              <h1 className="text-2xl font-black leading-tight">{comparison ? "星庫大數比較" : "星庫寫數練習"}</h1>
+              <h1 className="text-2xl font-black leading-tight">{MATH_PREVIEWS[mode].title}</h1>
               <p className="mt-1 text-sm text-[#65512c]">內部預覽 · 教材待審</p>
             </div>
           </div>
@@ -261,9 +287,7 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
           ) : !entered ? (
             <div className="space-y-4">
               <StarArchiveScene />
-              <p>{comparison
-                ? "先用位值表比較三組大數，再自己判斷兩組生活情境的數量。"
-                : "把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。"}</p>
+              <p>{exercise.intro}</p>
               <p className="text-sm text-[#37526d]">範圍是 0 到 99,999,999。進度存在這個瀏覽器。</p>
               <button className={primary} disabled={busy} onClick={() => begin()}>
                 {save?.phase === "summary" ? "查看上次結果" : save ? "繼續練習" : "開始練習"}
@@ -283,9 +307,14 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
               </dl>
               <div className="flex flex-wrap gap-2">
                 <button className={primary} disabled={busy} onClick={() => begin(true)}>再練一次</button>
-                <a className={secondary} href={comparison ? "/unit-preview" : "/compare-preview"}>
-                  {comparison ? "前往寫數練習" : "挑戰大數比較"}
-                </a>
+                {mode === "writing" ? (
+                  <a className={secondary} href={MATH_PREVIEWS.comparison.path}>挑戰大數比較</a>
+                ) : (
+                  <a className={secondary} href={MATH_PREVIEWS.writing.path}>前往寫數練習</a>
+                )}
+                {mode === "comparison" && (
+                  <a className={secondary} href={MATH_PREVIEWS.reading.path}>挑戰讀大數</a>
+                )}
               </div>
             </div>
           ) : question && record && save ? (
@@ -298,10 +327,15 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
 
               {pair && save.phase === "answer" && <ComparisonPrompt pair={pair} showPlaceValues={question.phase === "practice"} />}
 
+              {mode === "reading" && (
+                <ReadingPrompt answer={question.answer} showPlaceValues={question.phase === "practice" && save.phase === "answer"} />
+              )}
+
               {save.phase === "review" ? (
                 <div className="space-y-3 rounded-xl border border-[#bbded3] bg-[#eff8f4] p-4">
                   {pair
                     ? <ComparisonAnswer pair={pair} answer={question.answer} />
+                    : mode === "reading" ? <ReadingAnswer index={index} />
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -315,9 +349,10 @@ export default function NumeralPreview({ comparison = false }: { comparison?: bo
                 </div>
               ) : (
                 <>
-                  {!comparison && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
+                  {mode === "writing" && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
                   <form className="space-y-3" noValidate onSubmit={submit}>
-                    {comparison ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} /> : (
+                    {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
+                      : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} /> : (
                       <>
                         <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
                         <input id="numeral-answer" type="text" inputMode="numeric" autoComplete="off"

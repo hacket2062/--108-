@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { MATH_PREVIEWS, type MathPreviewMode } from "./unit/mathPreviewCatalog";
 import "./index.css";
 
 const root = createRoot(document.getElementById("root")!);
@@ -8,9 +9,13 @@ const localPreview =
   import.meta.env.MODE === "unit-preview" &&
   ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname);
 
-if (localPreview && (previewPath === "/unit-preview" || previewPath === "/compare-preview")) {
+const mathMode = localPreview
+  ? (Object.keys(MATH_PREVIEWS) as MathPreviewMode[]).find(mode => MATH_PREVIEWS[mode].path === previewPath)
+  : undefined;
+
+if (mathMode) {
   void import("./unit/NumeralPreview").then(({ default: NumeralPreview }) => {
-    root.render(<NumeralPreview comparison={previewPath === "/compare-preview"} />);
+    root.render(<NumeralPreview mode={mathMode} />);
   });
 } else if (localPreview && previewPath === "/unit-lab") {
   void import("./unit/SubjectLab").then(({ default: SubjectLab }) => {

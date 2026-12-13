@@ -1,4 +1,5 @@
 import { COMPARISON_UNIT } from "./comparisonContent";
+import { READING_UNIT } from "./readingContent";
 import { isUnitSave, WRITING_UNIT, type UnitDefinition, type UnitSave } from "./numeralSession";
 
 export const UNIT_SAVE_KEY = "zhiguang_108_unit_preview_v1";
@@ -8,6 +9,8 @@ export type UnitStorageScope = { key: string; backupKey: string; unit: UnitDefin
 export const WRITING_STORAGE = { key: UNIT_SAVE_KEY, backupKey: UNIT_BACKUP_KEY, unit: WRITING_UNIT };
 const COMPARISON_KEY = "zhiguang_108_compare_preview_v1";
 export const COMPARISON_STORAGE = { key: COMPARISON_KEY, backupKey: COMPARISON_KEY + "_last_good", unit: COMPARISON_UNIT };
+const READING_KEY = "zhiguang_108_read_preview_v1";
+export const READING_STORAGE = { key: READING_KEY, backupKey: READING_KEY + "_last_good", unit: READING_UNIT };
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;
 export type LoadedUnit = { raw: string | null; save: UnitSave | null };

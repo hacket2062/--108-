@@ -9,6 +9,9 @@ const route = "/unit-preview";
 const compareRoute = "/compare-preview";
 const compareKey = "zhiguang_108_compare_preview_v1";
 const compareHeading = "星庫大數比較";
+const readRoute = "/read-preview";
+const readKey = "zhiguang_108_read_preview_v1";
+const readHeading = "星庫讀數練習";
 const unitKey = "zhiguang_108_unit_preview_v1";
 const oldKey = "zhiguang_108_khs_r1_save_v1";
 const results = [];
@@ -41,10 +44,10 @@ async function run(name, test, viewport = { width: 390, height: 844 }) {
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const answerBox = page => page.getByRole("textbox", { name: "你的答案" });
 const loadUnit = (page, key = unitKey) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
-const relation = (page, name) => page.getByRole("radio", { name, exact: true });
+const radioChoice = (page, name) => page.getByRole("radio", { name, exact: true });
 
-async function compareAnswer(page, name) {
-  await relation(page, name).check();
+async function chooseAnswer(page, name) {
+  await radioChoice(page, name).check();
   await button(page, "送出答案").click();
 }
 
@@ -52,7 +55,7 @@ async function startComparison(page) {
   await page.goto(preview + compareRoute);
   await page.getByRole("heading", { name: compareHeading }).waitFor();
   await button(page, "開始練習").click();
-  await relation(page, "甲小於乙").waitFor();
+  await radioChoice(page, "甲小於乙").waitFor();
 }
 async function begin(page) {
   await page.goto(preview + route);
@@ -245,35 +248,37 @@ try {
     await button(page, "送出答案").click();
     await page.getByText("請先選一個大小關係。").waitFor();
     assert.equal((await loadUnit(page, compareKey)).records[0].firstAnswer, null);
-    await compareAnswer(page, "甲等於乙");
+    await chooseAnswer(page, "甲等於乙");
     await page.getByText(/再試一次。先比位數/).waitFor();
     assert.deepEqual((await loadUnit(page, compareKey)).records[0].firstAnswer, { value: "=", correct: false });
-    await compareAnswer(page, "甲小於乙");
+    await chooseAnswer(page, "甲小於乙");
     await saved(page, { phase: "review" }, compareKey);
     await page.reload();
     await button(page, "繼續練習").click();
     await page.getByText("正確關係 甲小於乙").waitFor();
     assert.equal(await page.getByRole("radio").count(), 0);
     await confirm(page);
-    await compareAnswer(page, "甲大於乙");
+    await chooseAnswer(page, "甲大於乙");
     await confirm(page);
-    await compareAnswer(page, "甲等於乙");
+    await chooseAnswer(page, "甲等於乙");
     await page.getByText("正確關係 甲等於乙").waitFor();
     await confirm(page);
     await page.getByText("10,402,000", { exact: true }).waitFor();
     assert.equal(await page.getByRole("table", { name: "位值比較表" }).count(), 0);
     await page.screenshot({ path: ".audit/screenshots/comparison-transfer.png", fullPage: true });
-    await compareAnswer(page, "甲大於乙");
+    await chooseAnswer(page, "甲大於乙");
     await confirm(page);
     await button(page, "看提示").click();
     await page.getByText(/第一個不同的位/).waitFor();
-    await compareAnswer(page, "甲小於乙");
+    await chooseAnswer(page, "甲小於乙");
     await confirm(page);
     await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
     assert.match(await page.getByText("位值比較練習").locator("..").textContent(), /3／3/);
     assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /1／2/);
     assert.match(await page.getByText("提示後完成").locator("..").textContent(), /1 題/);
     assert.match(await page.getByText("答錯後完成").locator("..").textContent(), /1 題/);
+    const next = page.getByRole("link", { name: "挑戰讀大數" });
+    assert.equal(await next.getAttribute("href"), readRoute);
     await page.getByRole("link", { name: "前往寫數練習" }).click();
     await page.getByRole("heading", { name: "星庫寫數練習" }).waitFor();
     await button(page, "開始練習").waitFor();
@@ -292,12 +297,12 @@ try {
     const before = await capture();
     const comparePage = watch(await context.newPage());
     await startComparison(comparePage);
-    await relation(comparePage, "甲小於乙").check();
+    await radioChoice(comparePage, "甲小於乙").check();
     await saved(comparePage, { draft: "<" }, compareKey);
     assert.match(await comparePage.evaluate(key => localStorage.getItem(key + "_last_good"), compareKey), /"draft":""/);
     await comparePage.reload();
     await button(comparePage, "繼續練習").click();
-    assert.equal(await relation(comparePage, "甲小於乙").isChecked(), true);
+    assert.equal(await radioChoice(comparePage, "甲小於乙").isChecked(), true);
     await button(comparePage, "送出答案").click();
     await button(comparePage, "看完解析，繼續").waitFor();
     assert.deepEqual(await capture(), before);
@@ -310,9 +315,91 @@ try {
     await startComparison(page);
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await relation(page, "甲小於乙").focus();
+    await radioChoice(page, "甲小於乙").focus();
     await page.keyboard.press("Space");
-    assert.equal(await relation(page, "甲小於乙").isChecked(), true);
+    assert.equal(await radioChoice(page, "甲小於乙").isChecked(), true);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await button(page, "看完解析，繼續").waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }, { width: 320, height: 844 });
+
+  await run("reading preview is available from the lab but excluded from the default build", async page => {
+    await page.goto(normal + readRoute);
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: readHeading }).count(), 0);
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("link", { name: /星庫讀數練習/ }).click();
+    await page.getByRole("heading", { name: readHeading }).waitFor();
+  });
+
+  await run("all four reading questions require review and count only unaided first transfer answers", async page => {
+    await page.goto(preview + readRoute);
+    await button(page, "開始練習").click();
+    await page.getByText("7,030,050", { exact: true }).waitFor();
+    await page.locator('[aria-label="讀數位值表"]').waitFor();
+    await button(page, "送出答案").click();
+    await page.getByText("請先選一個中文數名。").waitFor();
+    assert.equal((await loadUnit(page, readKey)).records[0].firstAnswer, null);
+    await chooseAnswer(page, "七百零三萬零五十");
+    await saved(page, { phase: "review" }, readKey);
+    await page.reload();
+    await button(page, "繼續練習").click();
+    await page.getByText("對應數名", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("radio").count(), 0);
+    await confirm(page);
+    await chooseAnswer(page, "四千零六十萬");
+    await confirm(page);
+    await page.getByText("35,040,608", { exact: true }).waitFor();
+    assert.equal(await page.locator('[aria-label="讀數位值表"]').count(), 0);
+    await chooseAnswer(page, "三千五百零四萬零六百八十");
+    await page.getByText(/再試一次。分開看萬級/).waitFor();
+    await chooseAnswer(page, "三千五百零四萬零六百零八");
+    await confirm(page);
+    await chooseAnswer(page, "八千一百零七萬");
+    await confirm(page);
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("位值讀數練習").locator("..").textContent(), /2／2/);
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /1／2/);
+    assert.match(await page.getByText("答錯後完成").locator("..").textContent(), /1 題/);
+    const savedResult = await loadUnit(page, readKey);
+    assert.deepEqual(savedResult.records[2].firstAnswer, { value: "35040680", correct: false });
+    await button(page, "再練一次").click();
+    await page.getByText(/複習題/).waitFor();
+  });
+
+  await run("reading selection resumes without changing existing writing and comparison saves", async page => {
+    await begin(page);
+    await answerBox(page).fill("30");
+    await saved(page, { draft: "30" });
+    await startComparison(page);
+    await radioChoice(page, "甲小於乙").check();
+    await saved(page, { draft: "<" }, compareKey);
+    const previousKeys = [unitKey, unitKey + "_last_good", compareKey, compareKey + "_last_good"];
+    const capture = () => page.evaluate(keys => keys.map(key => localStorage.getItem(key)), previousKeys);
+    const existingSaves = await capture();
+    await page.goto(preview + readRoute);
+    await button(page, "開始練習").click();
+    await radioChoice(page, "七百零三萬零五十").check();
+    await saved(page, { draft: "7030050" }, readKey);
+    await page.reload();
+    await button(page, "繼續練習").click();
+    assert.equal(await radioChoice(page, "七百零三萬零五十").isChecked(), true);
+    await button(page, "送出答案").click();
+    await button(page, "看完解析，繼續").waitFor();
+    assert.deepEqual(await capture(), existingSaves);
+  });
+
+  await run("reading supports keyboard and fits 320px at 200% text", async page => {
+    await page.goto(preview + readRoute);
+    await button(page, "開始練習").click();
+    await radioChoice(page, "七百三十萬零五十").waitFor();
+    await page.screenshot({ path: ".audit/screenshots/reading-practice.png", fullPage: true });
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await radioChoice(page, "七百三十萬零五十").focus();
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await radioChoice(page, "七百零三萬零五十").isChecked(), true);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
     await button(page, "看完解析，繼續").waitFor();

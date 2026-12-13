@@ -1,0 +1,204 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
+const normal = process.env.BASE_URL ?? "http://127.0.0.1:4174";
+const preview = process.env.UNIT_PREVIEW_ORIGIN ?? "http://127.0.0.1:4176";
+const route = "/unit-lab";
+const results = [];
+const errors = [];
+const outside = [];
+const allowed = new Set([new URL(normal).origin, new URL(preview).origin]);
+
+async function run(name, test, viewport = { width: 390, height: 844 }) {
+  const context = await browser.newContext({ viewport });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("request", request => {
+      if (!allowed.has(new URL(request.url()).origin)) outside.push(request.url());
+    });
+    await test(page);
+    results.push({ name, ok: true });
+    console.log("PASS", name);
+  } catch (error) {
+    results.push({ name, ok: false, error: String(error) });
+    console.error("FAIL", name, error);
+  } finally {
+    await context.close();
+  }
+}
+
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const heading = (page, name) => page.getByRole("heading", { name, exact: true });
+const sentence = "Please put the blue book under the chair.";
+
+async function openExercise(page, id, title) {
+  await page.goto(preview + route + "?subject=" + id);
+  await heading(page, title).waitFor();
+}
+
+async function answer(page, name) {
+  await page.getByRole("radio", { name, exact: true }).check();
+  await button(page, "確認答案").click();
+}
+
+async function assertFocus(page, expected) {
+  await page.waitForFunction(text => document.activeElement?.textContent === text, expected);
+}
+
+async function listeningVoices(page, scenario) {
+  await page.addInitScript(scenario => {
+    window.labSpoken = [];
+    window.labCancelled = 0;
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => [
+          { lang: "en-GB", localService: false },
+          { lang: "zh-TW", localService: true },
+          ...(scenario === "without-local" ? [] : [{ lang: "en-US", localService: true }]),
+        ],
+        cancel: () => { window.labCancelled += 1; },
+        speak: utterance => {
+          window.labSpoken.push([utterance.text, utterance.lang]);
+          if (scenario === "voice-error") {
+            setTimeout(() => utterance.onerror(), 20);
+          } else if (scenario === "controlled") {
+            window.labFinishSpeech = () => utterance.onend();
+          }
+        },
+      },
+    });
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) { this.text = text; }
+    };
+  }, scenario);
+}
+
+try {
+  await mkdir(".audit/screenshots", { recursive: true });
+  await run("default build does not mount subject lab; invalid preview subject returns menu", async page => {
+    for (const path of ["/", route + "?subject=reading"]) {
+      await page.goto(normal + path);
+      await page.locator("[data-start]").waitFor();
+      assert.equal(await heading(page, "故事線索").count(), 0);
+    }
+    await page.goto(preview + route + "?subject=unknown");
+    await heading(page, "學園試玩室").waitFor();
+    assert.equal(await page.getByRole("link").count(), 5);
+    await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
+  }, { width: 1280, height: 900 });
+
+  await run("lab links to the original math preview and can return", async page => {
+    await page.goto(preview + route);
+    await page.getByRole("link", { name: /星庫寫數練習/ }).click();
+    await heading(page, "星庫寫數練習").waitFor();
+    await page.getByRole("link", { name: "其他科目試玩" }).click();
+    await heading(page, "學園試玩室").waitFor();
+  });
+
+  await run("reading requires both reason and evidence, supports keyboard, and counts the retry", async page => {
+    await openExercise(page, "reading", "故事線索");
+    await button(page, "確認答案").click();
+    await page.getByText("請先選一個答案。", { exact: true }).waitFor();
+    await answer(page, "她想整理桌面。");
+    await page.getByText(/再試一次。找找/).waitFor();
+    const reason = page.getByRole("radio", { name: "她想整理桌面。", exact: true });
+    await reason.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await assertFocus(page, "答對了");
+    await button(page, "下一步").click();
+    await assertFocus(page, "哪一句直接寫出了她搬豆苗的原因？");
+    await answer(page, "預報說放學前會下大雨，小晴怕豆苗被大雨打壞，就把豆苗搬進教室。");
+    await button(page, "看練習結果").click();
+    await assertFocus(page, "本次練習完成");
+    await page.getByText("首次作答正確 1／2 步。").waitFor();
+    await button(page, "再練一次").click();
+    await assertFocus(page, "小晴為什麼把豆苗搬進教室？");
+    assert.equal(await page.locator("input:checked").count(), 0);
+  });
+
+  await run("science rejects a confounded comparison and an overgeneralized conclusion", async page => {
+    await openExercise(page, "science", "找出公平的比較");
+    assert.equal(await page.getByRole("table").getByRole("row").count(), 4);
+    await answer(page, "甲和丙");
+    await page.getByText(/選日照相同、澆水量不同/).waitFor();
+    await answer(page, "甲和乙");
+    await button(page, "下一步").click();
+    await answer(page, "每一種植物只要多澆水，都一定會長得更高。");
+    await page.getByText(/只使用甲、乙的紀錄/).waitFor();
+    await answer(page, "在這次比較裡，每天澆水 20 毫升的乙組比甲組多長高 2 公分。");
+    await page.getByText(/相差 2 公分/).waitFor();
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 0／2 步。").waitFor();
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
+  });
+
+  await run("listening waits for the full clip and uses only an English local voice", async page => {
+    await listeningVoices(page, "controlled");
+    await openExercise(page, "listening", "聽指令找位置");
+    assert.equal(await page.getByText(sentence, { exact: true }).count(), 0);
+    await answer(page, "藍色的書");
+    await page.getByText("先播放完整指令，或打開逐字稿。").waitFor();
+    await button(page, "播放英語指令").click();
+    await page.getByText("正在播放。", { exact: true }).waitFor();
+    await button(page, "確認答案").click();
+    assert.equal(await button(page, "下一步").count(), 0);
+    await page.evaluate(() => window.labFinishSpeech());
+    await page.getByText("播放完畢，可再播放。", { exact: true }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.labSpoken), [[sentence, "en-US"]]);
+    await button(page, "確認答案").click();
+    await button(page, "下一步").click();
+    await answer(page, "椅子下");
+    await button(page, "看練習結果").click();
+    await page.getByText("本次使用語音完成練習。", { exact: true }).waitFor();
+    await page.getByText("首次作答正確 2／2 步。").waitFor();
+  });
+
+  for (const scenario of ["without-local", "voice-error"]) {
+    await run("listening transcript fallback after " + scenario, async page => {
+      await listeningVoices(page, scenario);
+      await openExercise(page, "listening", "聽指令找位置");
+      await button(page, "播放英語指令").click();
+      await page.getByText(/這台裝置目前無法播放本機英語語音/).waitFor();
+      await button(page, "看逐字稿").click();
+      await page.getByText(sentence, { exact: true }).waitFor();
+      await answer(page, "藍色的書");
+      await button(page, "下一步").click();
+      await button(page, "收起逐字稿").click();
+      assert.equal(await page.getByText(sentence, { exact: true }).count(), 0);
+      await answer(page, "椅子下");
+      await button(page, "看練習結果").click();
+      await page.getByText("本次使用了逐字稿。", { exact: true }).waitFor();
+      await button(page, "再練一次").click();
+      await answer(page, "藍色的書");
+      await page.getByText("先播放完整指令，或打開逐字稿。").waitFor();
+    });
+  }
+
+  await run("all three exercises reflow at 320 pixels and up to 200% text size", async page => {
+    for (const [id, title] of [
+      ["reading", "故事線索"], ["listening", "聽指令找位置"], ["science", "找出公平的比較"],
+    ]) {
+      await openExercise(page, id, title);
+      await page.evaluate(() => document.documentElement.classList.add("font-scale-lg"));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      await page.screenshot({ path: ".audit/screenshots/subject-lab-" + id + ".png", fullPage: true });
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    }
+  }, { width: 320, height: 840 });
+} finally {
+  await browser.close();
+}
+
+await writeFile(".audit/subject-lab-browser-verification.json",
+  JSON.stringify({ results, errors, outside }, null, 2) + "\n");
+assert.deepEqual(errors, [], "page errors");
+assert.deepEqual(outside, [], "third-party requests");
+assert.equal(results.filter(result => !result.ok).length, 0, "failed browser checks");
+console.log(`${results.length} browser checks passed.`);

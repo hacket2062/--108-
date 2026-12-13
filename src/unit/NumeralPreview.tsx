@@ -220,6 +220,9 @@ export default function NumeralPreview() {
               : <VolumeX aria-hidden="true" size={16} className="mr-1 inline" />}
             音效
           </button>
+          {(!entered || result) && (
+            <a href="/unit-lab" className="inline-flex min-h-11 items-center font-semibold text-[#1e3a5f]">其他科目試玩</a>
+          )}
           <div className="text-sm text-[#37526d]" role="status">
             {issue ? "未保存" : saving ? "保存中…" : save ? "已保存" : ""}
           </div>

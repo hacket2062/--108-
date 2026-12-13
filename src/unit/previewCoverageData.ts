@@ -26,11 +26,11 @@ export const CANDIDATE_PREVIEWS: Readonly<Record<string, readonly PreviewReferen
   "khs-115-g4-s1-math-u03": [{ math: "angle" }],
   "khs-115-g4-s1-math-u04": [{ math: "division" }],
   "khs-115-g4-s1-math-u05": [{ math: "distance" }],
-  "khs-115-g4-s1-math-u06": [{ math: "triangle" }],
+  "khs-115-g4-s1-math-u06": [{ math: "triangle" }, { math: "triangleAngles" }],
   "khs-115-g4-s1-math-u07": [{ math: "decimal" }],
   "khs-115-g4-s1-math-u08": [{ math: "order" }],
   "khs-115-g4-s1-math-u09": [{ math: "fractions" }],
-  "khs-115-g4-s1-math-u10": [{ math: "chart" }],
+  "khs-115-g4-s1-math-u10": [{ math: "chart" }, { math: "buildChart" }],
   "khs-115-g4-s1-english-gr": [{ subject: "listening", lesson: "get-ready-costumes" }],
   "khs-115-g4-s1-english-u01": [{ subject: "listening", lesson: "weather-window" }],
   "khs-115-g4-s1-english-u02": [{ subject: "listening", lesson: "bus-time" }],
@@ -43,8 +43,13 @@ export const CANDIDATE_PREVIEWS: Readonly<Record<string, readonly PreviewReferen
   "khs-115-g4-s1-science-u03": [
     { subject: "science", lesson: "sound-vibration" },
     { subject: "science", lesson: "light-path" },
+    { subject: "science", lesson: "mirror-reflection" },
   ],
-  "khs-115-g4-s1-science-u04": [{ subject: "science", lesson: "complete-circuit" }],
+  "khs-115-g4-s1-science-u04": [
+    { subject: "science", lesson: "complete-circuit" },
+    { subject: "science", lesson: "conductor-samples" },
+    { subject: "science", lesson: "lamp-layouts" },
+  ],
 };
 
 function resolveReference(reference: PreviewReference) {

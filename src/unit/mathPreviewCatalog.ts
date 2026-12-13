@@ -64,6 +64,14 @@ export const MATH_PREVIEWS = {
     title: "星庫統計觀測",
     description: "在長條圖和折線圖找出資料點，算出合計與變化。",
   },
+  triangleAngles: {
+    path: "/triangle-angles-preview", title: "星庫三角形角度分類",
+    description: "看角度找出銳角、直角和鈍角三角形。",
+  },
+  buildChart: {
+    path: "/build-chart-preview", title: "星庫長條圖工作桌",
+    description: "依資料表把長條畫到對應刻度，記得保留數量為零的項目。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;

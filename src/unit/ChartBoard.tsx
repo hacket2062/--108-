@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { ChartData } from "./chartContent";
 
-export function ChartBoard({ chart }: { chart: ChartData }) {
+export function ChartBoard({ chart, upperBound }: { chart: ChartData; upperBound?: number }) {
   const [selected, setSelected] = useState<number | null>(null);
   const { kind, title, unit, rows, interval } = chart;
   const max = Math.max(...rows.map(row => row.value));
-  const top = Math.ceil(max / interval) * interval;
+  const top = upperBound ?? Math.max(interval, Math.ceil(max / interval) * interval);
   const x = (index: number) => 54 + index * (176 / (rows.length - 1));
   const y = (value: number) => 114 - value / top * 96;
   const ticks = Array.from({ length: top / interval + 1 }, (_, index) => index * interval);

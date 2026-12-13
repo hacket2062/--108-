@@ -429,7 +429,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／13 關").waitFor();
+    await trail.getByText("本機已完成 0／15 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -484,7 +484,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／13 關").waitFor();
+    await trail.getByText("本機已完成 1／15 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -823,6 +823,59 @@ try {
       await confirm(page);
     }
     assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+  }, { width: 320, height: 844 });
+
+  await run("triangle angle classification shows an accessible diagram, then tests two new cases without it", async page => {
+    await page.goto(preview + "/triangle-angles-preview");
+    await button(page, "開始練習").click();
+    const diagram = page.getByRole("region", { name: "三角形角度圖" });
+    await diagram.waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    for (const [index, answer] of ["銳角三角形", "直角三角形", "鈍角三角形", "銳角三角形", "直角三角形"].entries()) {
+      const option = radioChoice(page, answer);
+      await option.waitFor();
+      if (index === 1) await diagram.locator("polyline").waitFor({ state: "attached" });
+      if (index === 2) await diagram.getByText("125°", { exact: true }).waitFor();
+      if (index > 2) assert.equal(await diagram.count(), 0);
+      await option.check();
+      await button(page, "送出答案").click();
+      await confirm(page);
+    }
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+  }, { width: 320, height: 844 });
+
+  await run("chart construction persists partial bars, keeps the zero category, and fits both phone directions", async page => {
+    await page.goto(preview + "/build-chart-preview");
+    await button(page, "開始練習").click();
+    const graphic = page.getByRole("region", { name: "我製作的長條圖" });
+    await page.getByRole("table", { name: "書籤製作紀錄" }).waitFor();
+    await button(page, "增加星星").press("Enter");
+    const slot = "zhiguang_108_build_chart_preview_v1";
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.draft === "2:0:0", slot);
+    await page.reload();
+    await button(page, "繼續練習").click();
+    assert.equal(await page.getByLabel("星星目前數量").textContent(), "2");
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const make = async (labels, counts) => {
+      for (const [index, label] of labels.entries()) {
+        for (let step = 0; step < counts[index]; step++) await button(page, "增加" + label).click();
+      }
+      await button(page, "送出答案").click();
+      await confirm(page);
+    };
+    await make(["星星", "葉片", "彩虹"], [1, 3, 1]);
+    await page.getByRole("table", { name: "活動展板報名" }).getByRole("row", { name: "剪貼 0", exact: true }).waitFor();
+    assert.equal(await button(page, "減少剪貼").isDisabled(), true);
+    await make(["折紙", "剪貼", "積木"], [3, 0, 2]);
+    await make(["上午", "正午", "下午"], [2, 4, 3]);
+    await graphic.waitFor();
+    await make(["甲組", "乙組", "丙組", "丁組"], [3, 1, 4, 2]);
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／2/);
+    assert.equal((await loadUnit(page, slot)).records[1].firstAnswer.value, "15:0:10");
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

@@ -5,6 +5,7 @@ import { freshQuest, isQuestSave, isStageVisible, lensCount, owns, QUEST_BACKUP,
   questReducer, rank, readQuest, writeQuest, type QuestSave } from "./progress";
 import { assess, energyReady, initialRescue, rescueZone, routeOpen } from "./rescue";
 import { dispatchMissions, requiredShips, type DispatchTier } from "./dispatch";
+import { freshRail, isRailProgress, railOrder, railRoute, traceLight, type RailId, type RailRoute } from "./nightRail";
 
 function finish(save: QuestSave, stage: number) {
   let next = questReducer(save, { type: "start", stage });
@@ -186,4 +187,85 @@ test("cloud harbor keeps coached successes out of independent progression and va
   save = dispatchPlan(save, 4);
   assert.deepEqual(save.dispatch?.independent, []);
   assert.deepEqual(rank(save), { level: 1, experience: 0 });
+});
+
+function lightConfigurations(route: RailRoute) {
+  return Array.from({ length: 2 ** route.mirrors.length }, (_, bits) =>
+    route.mirrors.map((_, index) => ((bits >> index) & 1) ? "/" as const : "\\" as const));
+}
+
+test("every railway board has a reachable station and fragment in both orientations, with finite ray tracing", () => {
+  for (const id of railOrder) {
+    for (const returnTrip of [false, true]) {
+      const route = railRoute(id, returnTrip);
+      const rays = lightConfigurations(route).map(faces => traceLight(route, faces));
+      assert.ok(rays.some(ray => ray.end === "station"), `${id}, ${returnTrip}: station`);
+      assert.ok(rays.some(ray => ray.end === "fragment"), `${id}, ${returnTrip}: fragment`);
+      assert.ok(rays.every(ray => ray.points.length <= 6 * 5 * 4 + 2));
+      assert.notEqual(traceLight(route, route.mirrors.map(mirror => mirror.face)).end, "station");
+    }
+  }
+  const route = railRoute("platform", false);
+  assert.deepEqual(traceLight(route, ["/"]), { points: [[0, 2], [1, 2], [2, 2], [2, 1], [2, 0]], end: "station", touched: [0] });
+  assert.deepEqual(traceLight(route, ["\\"]), { points: [[0, 2], [1, 2], [2, 2], [2, 3], [2, 4]], end: "fragment", touched: [0] });
+});
+
+function aimSignal(save: QuestSave, target: "station" | "fragment") {
+  const run = save.rail!.active!;
+  const route = railRoute(run.id, run.returnTrip);
+  const match = lightConfigurations(route).find(faces => traceLight(route, faces).end === target)!;
+  return run.faces.reduce((current, face, mirror) => {
+    const next = match[mirror] === face ? current : questReducer(current, { type: "rail-turn", mirror });
+    assert.ok(isQuestSave(next));
+    return next;
+  }, save);
+}
+
+function makeRailTrip(save: QuestSave, id: RailId, collect: boolean) {
+  let next = questReducer(save, { type: "rail-start", id });
+  if (collect) {
+    next = aimSignal(next, "fragment");
+    next = questReducer(next, { type: "rail-collect" });
+  }
+  next = aimSignal(next, "station");
+  next = questReducer(next, { type: "rail-depart" });
+  assert.ok(isQuestSave(next));
+  assert.equal(next.rail?.active?.phase, "arrived");
+  return questReducer(next, { type: "rail-map" });
+}
+
+test("railway supports either branch and a mirrored route, and secret access requires both termini and two fragments", () => {
+  assert.equal(questReducer(freshQuest, { type: "rail-start", id: "cloud" }), freshQuest);
+  const tutorial = makeRailTrip(freshQuest, "platform", true);
+  const moon = makeRailTrip(tutorial, "observatory", true);
+  assert.equal(questReducer(moon, { type: "rail-start", id: "hidden" }), moon);
+  const bridge = makeRailTrip(moon, "cloud", false);
+  const returning = makeRailTrip(bridge, "cloud", true);
+  assert.deepEqual(returning.rail?.returning, ["cloud"]);
+  assert.deepEqual(rank(bridge), rank(returning));
+  const secret = makeRailTrip(returning, "hidden", true);
+  assert.deepEqual(secret.rail?.cleared, ["platform", "observatory", "cloud", "hidden"]);
+  assert.deepEqual(secret.rail?.fragments, ["platform", "observatory", "cloud", "hidden"]);
+  assert.equal(rank(secret).experience, 120);
+  assert.equal(questReducer(bridge, { type: "rail-livery" }), bridge);
+  const gilded = questReducer(secret, { type: "rail-livery" });
+  assert.ok(isQuestSave(gilded));
+  assert.equal(gilded.rail?.gilded, true);
+  assert.deepEqual(rank(secret), rank(gilded));
+});
+
+test("railway validates in-flight and completed state, and a hint does not count as an independent arrival", () => {
+  assert.ok(isRailProgress(freshRail));
+  let save = questReducer(freshQuest, { type: "rail-start", id: "platform" });
+  assert.equal(questReducer(save, { type: "rail-depart" }), save);
+  assert.equal(questReducer(save, { type: "rail-map" }), save);
+  save = questReducer(save, { type: "rail-hint" });
+  save = aimSignal(save, "station");
+  assert.ok(isQuestSave(JSON.parse(JSON.stringify(save))));
+  const arrived = questReducer(save, { type: "rail-depart" });
+  assert.deepEqual(arrived.rail?.independent, []);
+  assert.ok(isQuestSave(arrived));
+  assert.equal(isRailProgress({ ...arrived.rail, cleared: ["hidden"] }), false);
+  assert.equal(isRailProgress({ ...arrived.rail, active: { ...arrived.rail?.active, faces: ["\\"] } }), false);
+  assert.equal(isRailProgress({ ...arrived.rail, active: { ...arrived.rail?.active, faces: new Array(1) } }), false);
 });

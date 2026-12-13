@@ -98,7 +98,7 @@ try {
     await labLink.focus();
     await page.keyboard.press("Enter");
     await page.getByRole("heading", { name: "學園試玩室", exact: true }).waitFor();
-    await page.getByText(/^四上四科 · \d+ 組練習$/).waitFor();
+    await page.getByRole("link", { name: /^科目練習 · \d+ 組$/ }).waitFor();
     await page.getByRole("link", { name: /星庫整數乘法/ }).waitFor();
     await page.getByRole("link", { name: /雨水帶走多少土/ }).waitFor();
   });

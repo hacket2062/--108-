@@ -6,6 +6,7 @@ const { CURRICULUM_INDEX, SUBJECT_LABELS, getPlayableOfficialUnits } = require(c
 const { DEMO_TUTORIAL_QUESTIONS } = require(compiled + "data/questions.js");
 const { campaign } = require(compiled + "expedition/campaign.js");
 const { dispatchMissions } = require(compiled + "expedition/dispatch.js");
+const { railOrder } = require(compiled + "expedition/nightRail.js");
 const { routes } = require(compiled + "expedition/rescue.js");
 const { MATH_STORAGE } = require(compiled + "unit/numeralStorage.js");
 const { getSubjectLessons } = require(compiled + "unit/subjectLabContent.js");
@@ -44,6 +45,7 @@ const prototypes = {
   fractionExpeditionEncounters: sum(campaign, (stage) => stage.encounters.length),
   rescueRoutes: Object.keys(routes).length,
   divisionDispatchMissions: dispatchMissions.length,
+  lightRailRoutes: railOrder.length,
 };
 
 if (process.argv.includes("--json")) {
@@ -61,5 +63,5 @@ if (process.argv.includes("--json")) {
     目標: row.target,
   })));
   console.log(`各科各學期的最低目標合計 ${sum(inventory, (row) => row.target)} 題。`);
-  console.log(`另計原型：分數教學 ${prototypes.fractionTutorialQuestions} 題、分數遠征 ${prototypes.fractionExpeditionEncounters} 個操作關卡、救援 ${prototypes.rescueRoutes} 條路線、除法接駁 ${prototypes.divisionDispatchMissions} 個任務。`);
+  console.log(`另計原型：分數教學 ${prototypes.fractionTutorialQuestions} 題、分數遠征 ${prototypes.fractionExpeditionEncounters} 個操作關卡、救援 ${prototypes.rescueRoutes} 條路線、除法接駁 ${prototypes.divisionDispatchMissions} 個任務、光反射夜車 ${prototypes.lightRailRoutes} 條路線。`);
 }

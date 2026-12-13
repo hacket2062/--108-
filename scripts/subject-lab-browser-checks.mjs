@@ -87,7 +87,9 @@ try {
     }
     await page.goto(preview + route + "?subject=unknown");
     await heading(page, "學園試玩室").waitFor();
-    assert.equal(await page.getByRole("link").count(), 63);
+    assert.equal(await page.getByRole("region", { name: "出發去冒險" }).getByRole("link").count(), 4);
+    assert.equal(await page.getByRole("navigation", { name: "依科目選關" }).getByRole("link").count(), 4);
+    await page.getByRole("link", { name: "科目練習 · 57 組", exact: true }).waitFor();
     await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
   }, { width: 1280, height: 900 });
 

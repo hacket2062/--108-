@@ -14,6 +14,7 @@ import { SaveData } from "../storage/saveManager";
 
 interface StartScreenProps {
   saveData: SaveData;
+  unitLabHref?: string;
   onStartDemo: () => void;
   onResumeBattle: () => void;
   onOpenMap: () => void;
@@ -22,6 +23,7 @@ interface StartScreenProps {
 
 export const StartScreen: React.FC<StartScreenProps> = ({
   saveData,
+  unitLabHref,
   onStartDemo,
   onResumeBattle,
   onOpenMap,
@@ -33,13 +35,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (ignoreShortcut(e)) return;
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "BUTTON" || target.tagName === "INPUT")
-      ) {
-        return;
-      }
+      if (e.target instanceof Element && e.target.closest("a,button,input")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         if (hasSavedBattle) {
@@ -134,6 +130,16 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </div>
             </div>
           </div>
+
+          {unitLabHref && (
+            <a
+              href={unitLabHref}
+              className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-[#1E3A5F] bg-[#EAF3FC] px-3 py-2 text-center font-bold text-[#1E3A5F] hover:bg-[#DCEBFA]"
+            >
+              <Compass aria-hidden="true" className="size-5 shrink-0" />
+              進入四上學園試玩室
+            </a>
+          )}
 
           {/* 主要行動按鈕區（單一明確主行動） */}
           <div className="mt-6 space-y-3">

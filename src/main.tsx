@@ -22,5 +22,5 @@ if (mathMode) {
     root.render(<SubjectLab />);
   });
 } else {
-  root.render(<App />);
+  root.render(<App unitLabHref={localPreview ? "/unit-lab" : undefined} />);
 }

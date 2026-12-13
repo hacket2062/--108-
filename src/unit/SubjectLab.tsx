@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones } from "lucide-react";
 import { MathTrail } from "./MathTrail";
+import { MATH_PREVIEW_ORDER } from "./mathPreviewCatalog";
 import { getSubjectLessons, selectSubjectLesson, subjects, type ObservationTableData, type SubjectLesson, type SubjectId } from "./subjectLabContent";
 import { readSubjectCompletion, recordSubjectCompletion, subjectCompletionKey, SUBJECT_COMPLETION_PREFIX } from "./subjectCompletion";
 
 const icons = { reading: BookOpen, listening: Headphones, science: FlaskConical };
 const subjectIds = Object.keys(subjects) as SubjectId[];
+const previewExerciseCount = MATH_PREVIEW_ORDER.length
+  + subjectIds.reduce((count, subject) => count + getSubjectLessons(subject).length, 0);
 const primary = "min-h-12 rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#294d79]";
 const secondary = "inline-flex min-h-12 items-center rounded-xl border border-[#9fb3c7] bg-white px-4 py-2 font-semibold text-[#1e3a5f] hover:bg-[#eef5fc]";
 const card = "rounded-2xl border border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6";
@@ -287,7 +290,7 @@ function LabMenu() {
     <section className={card + " space-y-5"}>
       <div>
         <h1 className="text-3xl font-black leading-tight">學園試玩室</h1>
-        <p className="mt-2">選擇四上科目和練習。</p>
+        <p className="mt-2">四上四科 · {previewExerciseCount} 組練習</p>
       </div>
       <MathTrail />
       {subjectIds.map(id => {

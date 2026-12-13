@@ -1,0 +1,117 @@
+{
+  "reviewedCommit": "e60a924a622d4745a51d35108a3da5bbb2691bae",
+  "numericChecks": [
+    {
+      "id": "A1",
+      "expected": 3052000,
+      "options": [
+        305200,
+        3052000,
+        3502000,
+        3050200
+      ],
+      "answer": 3052000,
+      "correct": true,
+      "unique": true
+    },
+    {
+      "id": "A2",
+      "expected": 40080060,
+      "options": [
+        4080060,
+        4008060,
+        40080060,
+        40080600
+      ],
+      "answer": 40080060,
+      "correct": true,
+      "unique": true
+    },
+    {
+      "id": "A3",
+      "expected": 7030050,
+      "answer": 7030050,
+      "correct": true,
+      "unique": null
+    },
+    {
+      "id": "A4",
+      "expected": 1023000,
+      "answer": 1023000,
+      "correct": true,
+      "unique": null
+    },
+    {
+      "id": "B1",
+      "expected": 10060800,
+      "options": [
+        1060800,
+        1006800,
+        10060800,
+        10060080
+      ],
+      "answer": 10060800,
+      "correct": true,
+      "unique": true
+    },
+    {
+      "id": "B2",
+      "expected": 2040500,
+      "answer": 2040500,
+      "correct": true,
+      "unique": null
+    },
+    {
+      "id": "B3-new",
+      "expected": 20070040,
+      "answer": 20070040,
+      "correct": true,
+      "unique": null
+    }
+  ],
+  "battleReproduction": {
+    "actions": [
+      "attack",
+      "defend",
+      "attack",
+      "attack"
+    ],
+    "status": "victory",
+    "answered": 4,
+    "originalTransferStartsAt": 5,
+    "transferWouldBeSkipped": true
+  },
+  "saveReproduction": {
+    "demoValid": true,
+    "newStageAccepted": false,
+    "transferPhaseAccepted": false
+  },
+  "limits": [
+    "numeric equality is not curriculum or pedagogy approval",
+    "only documents change; full 21/11 suite not rerun for this review",
+    "publisher PDF fetch failed; actual year and physical textbook unconfirmed"
+  ],
+  "battleCounterexample": {
+    "actions": [
+      "defend",
+      "defend",
+      "defend",
+      "defend",
+      "attack",
+      "defend",
+      "attack",
+      "attack"
+    ],
+    "status": "victory",
+    "answered": 8,
+    "disprovesAlwaysSkipped": true
+  },
+  "documentOnlyChanges": true,
+  "sourceDiffFromPreviousProposal": [
+    "docs/first-unit-proposal.md",
+    "docs/first-unit-review-checklist.md"
+  ],
+  "originalSixChoicesManuallyReviewed": true,
+  "teacherApproval": false,
+  "formalUnitsReleased": 0
+}

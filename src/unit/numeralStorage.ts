@@ -1,3 +1,4 @@
+import { ANGLE_UNIT } from "./angleContent";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { DIVISION_UNIT } from "./divisionContent";
@@ -28,12 +29,18 @@ export const DIVISION_STORAGE = {
   key: DIVISION_KEY, backupKey: DIVISION_KEY + "_last_good", unit: DIVISION_UNIT,
 };
 
+const ANGLE_KEY = "zhiguang_108_angle_preview_v1";
+export const ANGLE_STORAGE = {
+  key: ANGLE_KEY, backupKey: ANGLE_KEY + "_last_good", unit: ANGLE_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
   reading: READING_STORAGE,
   arithmetic: ARITHMETIC_STORAGE,
   multiplication: MULTIPLICATION_STORAGE,
+  angle: ANGLE_STORAGE,
   division: DIVISION_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 

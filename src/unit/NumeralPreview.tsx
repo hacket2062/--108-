@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
 import { AcademyPortrait } from "../art/AcademyArt";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
+import { ANGLE_UNIT } from "./angleContent";
+import { AngleBoard } from "./AngleControls";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DivisionAnswer, DivisionFields } from "./DivisionControls";
 import { WrittenCalculation, type WrittenOperation } from "./WrittenCalculation";
@@ -57,6 +59,13 @@ const exercises = {
     invalid: numeralInputMessage,
     retry: "再試一次。先算個位和十位各自的積，再把它們相加。",
     download: "zhiguang-multiplication-preview.json",
+  },
+  angle: {
+    practiceLabel: "量角器引導練習",
+    intro: "從黑色基準線所在的一側起算，練習判讀量角器內外圈，再獨立量出兩個新角度。",
+    invalid: "請輸入 0 到 180 的整數，也不用輸入度數符號。",
+    retry: "再試一次。先找黑線那一側的 0°，再沿著同一圈刻度讀到藍線。",
+    download: "zhiguang-angle-preview.json",
   },
   division: {
     practiceLabel: "直式除法練習",
@@ -273,6 +282,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const calculation = mode === "arithmetic" ? ARITHMETIC_UNIT.questions[index] : undefined;
   const multiplication = mode === "multiplication" ? MULTIPLICATION_UNIT.questions[index] : undefined;
   const division = mode === "division" ? DIVISION_UNIT.questions[index] : undefined;
+  const angle = mode === "angle" ? ANGLE_UNIT.questions[index] : undefined;
   const writtenOperands = calculation?.operands ?? multiplication?.factors ?? division?.operands;
   const writtenOperation: WrittenOperation = calculation?.operation ?? (division ? "÷" : "×");
   const record = save?.records[index];
@@ -282,7 +292,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
 
   return (
     <main className={"academy-canvas min-h-dvh px-3 py-5 sm:px-6 sm:py-10"
-      + (entered && save?.phase === "answer" && writtenOperands ? " calculation-screen" : "")}>
+      + (entered && save?.phase === "answer" && (writtenOperands || angle) ? " calculation-screen" : "")}>
       <div className="calculation-shell mx-auto flex max-w-2xl flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <a href="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-[#1e3a5f]">
@@ -326,7 +336,10 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
             <div className="space-y-4">
               <StarArchiveScene />
               <p>{exercise.intro}</p>
-              <p className="text-sm text-[#37526d]">範圍是 0 到 99,999,999。進度存在這個瀏覽器。</p>
+              <p className="text-sm text-[#37526d]">
+                {mode === "angle" ? "練習量出 0° 到 180° 的角。" : "範圍是 0 到 99,999,999。"}
+                進度存在這個瀏覽器。
+              </p>
               <button className={primary} disabled={busy} onClick={() => begin()}>
                 {save?.phase === "summary" ? "查看上次結果" : save ? "繼續練習" : "開始練習"}
               </button>
@@ -363,6 +376,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                   <a className={secondary} href={MATH_PREVIEWS.multiplication.path}>挑戰整數乘法</a>
                 )}
                 {mode === "multiplication" && (
+                  <a className={secondary} href={MATH_PREVIEWS.angle.path}>挑戰量角器</a>
+                )}
+                {(mode === "multiplication" || mode === "angle") && (
                   <a className={secondary} href={MATH_PREVIEWS.division.path}>挑戰整數除法</a>
                 )}
               </div>
@@ -389,6 +405,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     : calculation ? <ArithmeticAnswer question={calculation} />
                     : multiplication ? <MultiplicationAnswer factors={multiplication.factors} answer={multiplication.answer} />
                     : division ? <DivisionAnswer operands={division.operands} answer={division.answer} />
+                    : angle ? <p className="font-bold">正確角度 <span className="font-math">{angle.answer}°</span></p>
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -403,7 +420,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               ) : (
                 <>
                   {mode === "writing" && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
-                  <div className={writtenOperands ? "calculation-workspace" : undefined}>
+                  <div className={writtenOperands || angle ? "calculation-workspace" : undefined}>
+                    {angle && <AngleBoard key={question.id} question={angle} />}
                     {writtenOperands && (
                       <div className="min-w-0 space-y-2">
                         {question.phase === "practice" || record.writtenCalculationShown ? (
@@ -437,7 +455,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                             aria-describedby="numeral-format numeral-feedback" disabled={busy}
                             className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
                             onChange={event => changeDraft(event.target.value)} />
-                          <p id="numeral-format" className="text-sm text-[#37526d]">直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</p>
+                          <p id="numeral-format" className="text-sm text-[#37526d]">
+                          {angle ? "只填度數，不加 ° 符號。" : <>直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</>}
+                        </p>
                         </>
                       )}
                       <p id="numeral-feedback" aria-live="polite" className={feedback ? "text-[#874215]" : "sr-only"}>{feedback}</p>

@@ -429,7 +429,7 @@ try {
     assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
     await page.goto(preview + "/unit-lab");
     const trail = page.getByRole("region", { name: "數學學習路線" });
-    await trail.getByText("本機已完成 0／6 關").waitFor();
+    await trail.getByText("本機已完成 0／7 關").waitFor();
     await trail.getByRole("link", { name: /星庫大數加減/ }).click();
     await page.getByRole("heading", { name: calcHeading }).waitFor();
   });
@@ -484,7 +484,7 @@ try {
       await confirm(playPage);
     }
     await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
-    await trail.getByText("本機已完成 1／6 關").waitFor();
+    await trail.getByText("本機已完成 1／7 關").waitFor();
     await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
     await reading.getByText("進度待檢查", { exact: true }).waitFor();
     assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
@@ -561,6 +561,65 @@ try {
     await answerBox(page).press("Enter");
     await button(page, "看完解析，繼續").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }, { width: 320, height: 844 });
+
+  await run("the mobile protractor switches scales and five angle questions save and score correctly", async page => {
+    await page.goto(normal + "/angle-preview");
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: "星庫量角觀測", exact: true }).count(), 0);
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("link", { name: /星庫量角觀測/ }).click();
+    await button(page, "開始練習").click();
+    const meter = page.getByRole("region", { name: "量角器", exact: true });
+    const scaleLabels = meter.locator("svg text");
+    await meter.waitFor();
+    assert.equal(await scaleLabels.count(), 14);
+    await button(page, "只看外圈").click();
+    assert.equal(await button(page, "只看外圈").getAttribute("aria-pressed"), "true");
+    assert.equal(await scaleLabels.count(), 7);
+    assert.ok(await meter.getByRole("img", { name: /朝右.*第 6 小格/ }).isVisible());
+    await page.screenshot({ path: ".audit/screenshots/angle-preview-mobile.png", fullPage: true });
+    await submit(page, "60");
+    await page.getByText("60°", { exact: true }).waitFor();
+    await page.reload();
+    await button(page, "繼續練習").click();
+    await confirm(page);
+    await meter.getByRole("img", { name: /朝左.*第 12 小格/ }).waitFor();
+    await button(page, "只看內圈").click();
+    assert.equal(await scaleLabels.count(), 7);
+    await answerBox(page).fill("60");
+    await button(page, "送出答案").click();
+    await page.getByText(/再試一次。先找黑線/).waitFor();
+    await submit(page, "120");
+    await confirm(page);
+    await submit(page, "90");
+    await confirm(page);
+    await meter.waitFor();
+    assert.equal(await meter.getByText(/看從左方 0°/).count(), 0);
+    await submit(page, "40");
+    await confirm(page);
+    await button(page, "看提示").click();
+    await page.getByText(/以黑線指向的一端作 0°/).waitFor();
+    await submit(page, "130");
+    await confirm(page);
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("量角器引導練習").locator("..").textContent(), /3／3/);
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /1／2/);
+    assert.equal((await loadUnit(page, "zhiguang_108_angle_preview_v1")).records.length, 5);
+  }, { width: 390, height: 844 });
+
+  await run("the protractor and numeric answer stay accessible in portrait and landscape", async page => {
+    await page.goto(preview + "/angle-preview");
+    await button(page, "開始練習").click();
+    await page.getByRole("region", { name: "量角器", exact: true }).waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await answerBox(page).fill("60");
+    await page.setViewportSize({ width: 844, height: 390 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    assert.equal(await answerBox(page).inputValue(), "60");
+    await answerBox(page).press("Enter");
+    await button(page, "看完解析，繼續").waitFor();
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

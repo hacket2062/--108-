@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { ANGLE_UNIT } from "./angleContent";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { DIVISION_UNIT, divisionDraft } from "./divisionContent";
@@ -366,4 +367,34 @@ test("opening the optional written calculation counts as support and preserves o
   assert.ok(isUnitSave(save, unit));
   assert.equal(summarize(save, unit).independent, 2);
   assert.equal(summarize(save, unit).hinted, 0);
+});
+
+test("angle accepts whole degrees and checks the scale that starts at the baseline", () => {
+  const unit = ANGLE_UNIT;
+  let save = startUnit(null, "angle", unit);
+  assert.equal(unit.parseAnswer(" ６０ "), "60");
+  for (const value of ["", "181", "-1", "30.5", "60°", "060"]) {
+    assert.equal(unit.parseAnswer(value), null, value);
+  }
+  assert.ok(unit.questions.some(question => question.baseline === "left"));
+  assert.ok(unit.questions.some(question => question.baseline === "right"));
+  assert.equal(unit.questions.filter(question => question.phase === "transfer").length, 2);
+  for (const [index, question] of unit.questions.entries()) {
+    const correctAngle = Number(question.answer);
+    assert.ok(correctAngle > 0 && correctAngle < 180 && correctAngle % 10 === 0);
+    if (index === 1) {
+      save = applyUnitAction(save, { type: "draft", value: String(180 - correctAngle) }, unit);
+      save = applyUnitAction(save, { type: "submit" }, unit);
+      assert.equal(save.phase, "answer");
+      assert.equal(save.records[index].firstAnswer?.correct, false);
+    }
+    if (index === 4) save = applyUnitAction(save, { type: "hint" }, unit);
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(save.phase, "summary");
+  assert.equal(summarize(save, unit).independent, 1);
 });

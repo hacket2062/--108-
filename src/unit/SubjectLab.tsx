@@ -316,6 +316,10 @@ function LabMenu() {
         className="flex min-h-12 items-center justify-center rounded-xl border border-[#bf904a] bg-[#1e2e4a] px-3 py-2 text-center font-bold text-[#ffe7b2] hover:bg-[#2d4162]">
         開啟浮島分數遠征
       </a>
+      <a href="/fraction-expedition?mission=dispatch"
+        className="flex min-h-12 items-center justify-center rounded-xl border border-[#4e848d] bg-[#16374b] px-3 py-2 text-center font-bold text-[#c8f6ec] hover:bg-[#234d5d]">
+        接下雲港接駁任務
+      </a>
       <SubjectDock />
       <PreviewCoverage />
       <MathTrail />

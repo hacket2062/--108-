@@ -51,3 +51,26 @@ TypeScript、50 項單元測試、預設與內部兩種建置通過。Chrome 通
 雙刻度等量觀察在此是原創延伸預覽，正式教材對照另依實體課本與獨立審核。救援沿用遠征保存，已存在的遠征存檔可直接讀取。新加入的 [星潮救援場景](../src/art/quest/rescue-storm.webp) 以內建 ImageGen 依潮汐觀測台延伸，提示採 3:2 構圖、風暴中的浮空救援站、青綠水門與金色升降台、右方救援平台及左方標題留白。
 
 本批通過 TypeScript、51 項單元測試、預設及內部預覽建置、92 組 Chrome 回歸。新情境從兩條路線走到迷霧回航線，驗證錯誤配置可修正、數光接力能保護兩地、信標與徽記保存，以及回航換題。另驗證手機直橫式、320px 的 200% 文字部署畫面，以及既有 57 組練習的全量作答。
+
+## 雲港接駁・整數除法
+
+從「學園試玩室」點「接下雲港接駁任務」，也可由遠征地圖進入。增加或減少飛艇、確認出航，船隊按實際容量裝載。任務成功後，玩家可查看並放大除法直式。[本機雲港接駁](http://127.0.0.1:4176/fraction-expedition?mission=dispatch)
+
+| 階段 | 任務與難度 |
+| --- | --- |
+| 雲港見習 | 用座位圖練習整除，理解每艘容量與船數。 |
+| 雲港調度 | 取消預先顯示的分組圖。辨別旅客須全部接走時要加派一艘，巡航艇須裝滿時剩下的星晶留在碼頭。 |
+| 雲航領隊 | 先合併兩站的人數、保留備用能源，或依逆風條件調整載客容量，再決定派幾艘。 |
+
+每階有三個原創任務。兩個不同任務以首個方案且未使用額外提示通關，發一枚可收藏徽章與 30 探索經驗，並升一級。下一階同時查驗角色等級和前一階徽章。提示或失誤後仍可通關，回碼頭優先選尚未完成的任務。第二次提交錯誤方案後會顯示分組圖。重複過關不增加已獲徽章的經驗。
+
+九個任務列入工程試玩盤點，正式題數維持 0，選書與學科審核待完成。雲港進度寫在既有遠征 v1 存檔的選用欄位，原有遠征和救援存檔可照常讀取。此難度機制目前只套用於雲港接駁。
+
+TypeScript、54 項單元測試及兩種建置通過。Chrome 通過遠征與雲港 8 組、原有遊戲 11 組和手機算式 3 組情境。四上原有 57 組、181 個作答步驟也重新走完。新增檢查涵蓋手機直橫式、最窄 320px 的觸控、提示後的獨立計分、三階任務及徽章、重新載入、除法直式放大及兩張新圖載入失敗時的操作。孩子的回玩意願和學習遷移成效仍待真實試玩觀察。
+
+### 新增遊戲美術
+
+兩張圖皆用內建 ImageGen 生成後以 WebP 整合。下列為生成時的完整提示。
+
+- Use case: stylized-concept. Game environment background for an original Taiwanese children's fantasy RPG, Zhiguang Academy. Commercial quality painterly 3D fantasy game key art. An inviting floating airship dock at blue hour among creamy luminous cloudbanks, with a brass and dark wood child-friendly fantasy ferry, curved gold-trimmed hull, sail the color of jade, glowing turquoise crystal engine, and lanterns marking a distant harbor gate. Detailed carved stone and astronomical dock architecture, warm amber lantern light balanced with teal and deep indigo, atmosphere of an exciting safe rescue story. Composition: panorama 3:2 with main ship on the right-middle; maintain a low-contrast darker left quarter for the game's live title, keep ship visible in a mobile center crop. No characters necessary, no text, no logos, no lettering, no UI, no watermarks. Highly polished production environment with depth and clean silhouette. [雲港場景](../src/art/quest/cloud-harbor.webp)
+- Use case: stylized-concept. Single transparent 2.5D gameplay inventory sprite, full silhouette of the Zhiguang Academy cloud-harbor fantasy passenger airship, a compact floating wooden ferry with curled brass bow, one boldly recognizable curved jade-green sail, golden trim and a bright turquoise crystal propulsion orb. Facing right, shallow three-quarter view, reads clearly at a tiny 56 by 48 pixel gameplay size. Child-friendly polished commercial fantasy RPG style, warmly lit with clean antialiased edges and visible jewel colors, no heavy shadow behind it. Center the complete object in the square with minimal breathing room. Empty transparent surroundings, no background, no ground, no scenery, no labels, no frame, no letters, no logo, no watermark. [透明飛艇造型](../src/art/quest/cloud-ferry.webp)

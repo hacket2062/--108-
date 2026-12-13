@@ -4,6 +4,7 @@ import { campaign } from "./campaign";
 import { freshQuest, isQuestSave, isStageVisible, lensCount, owns, QUEST_BACKUP, QUEST_KEY,
   questReducer, rank, readQuest, writeQuest, type QuestSave } from "./progress";
 import { assess, energyReady, initialRescue, rescueZone, routeOpen } from "./rescue";
+import { dispatchMissions, requiredShips, type DispatchTier } from "./dispatch";
 
 function finish(save: QuestSave, stage: number) {
   let next = questReducer(save, { type: "start", stage });
@@ -122,4 +123,67 @@ test("rescue unlocks routes through fraction energy and tactical protection, and
   assert.equal(save.rescue?.active?.revisit, true);
   assert.deepEqual(rescueZone(save.rescue!.active!).hazards, [1, 0]);
   assert.equal(isQuestSave({ ...save, rescue: { ...save.rescue!, beacons: ["ridge"] } }), false);
+});
+
+function dispatchPlan(save: QuestSave, count: number) {
+  let next = save;
+  const current = save.dispatch?.active?.ships ?? 0;
+  const delta = count > current ? 1 : -1;
+  for (let i = 0; i < Math.abs(count - current); i++) next = questReducer(next, { type: "dispatch-change", delta });
+  assert.ok(isQuestSave(next));
+  return questReducer(next, { type: "dispatch-launch" });
+}
+
+function dispatchRun(save: QuestSave, tier: DispatchTier, count: number) {
+  const start = questReducer(save, { type: "dispatch-start", tier });
+  const result = dispatchPlan(start, count);
+  assert.equal(result.dispatch?.active?.phase, "launched");
+  assert.ok(isQuestSave(result));
+  return questReducer(result, { type: "dispatch-return" });
+}
+
+test("cloud harbor calculates nine target plans and distinguishes passengers from full supply loads", () => {
+  assert.equal(new Set(dispatchMissions.map((item) => item.id)).size, 9);
+  assert.deepEqual(dispatchMissions.map(requiredShips), [3, 4, 5, 4, 4, 4, 4, 4, 5]);
+  const cloudbridge = dispatchMissions.find((item) => item.id === "cloudbridge")!;
+  const patrol = dispatchMissions.find((item) => item.id === "patrol")!;
+  assert.equal(requiredShips(cloudbridge) * cloudbridge.group >= cloudbridge.total, true);
+  assert.equal(requiredShips(patrol) * patrol.group <= patrol.total, true);
+});
+
+test("cloud harbor unlocks higher tiers only after distinct independent plans, with no repeat experience", () => {
+  assert.equal(questReducer(freshQuest, { type: "dispatch-start", tier: 2 }), freshQuest);
+  const veteran = finish(freshQuest, 0);
+  assert.equal(questReducer(veteran, { type: "dispatch-start", tier: 2 }), veteran);
+  const training = dispatchRun(dispatchRun(freshQuest, 1, 3), 1, 4);
+  assert.deepEqual(rank(training), { level: 2, experience: 30 });
+  assert.equal(questReducer(training, { type: "dispatch-start", tier: 3 }), training);
+  const advanced = dispatchRun(dispatchRun(training, 2, 4), 2, 4);
+  assert.deepEqual(rank(advanced), { level: 3, experience: 60 });
+  const expert = dispatchRun(dispatchRun(advanced, 3, 4), 3, 4);
+  const practice = dispatchRun(dispatchRun(expert, 1, 5), 1, 3);
+  assert.deepEqual(rank(expert), { level: 4, experience: 90 });
+  assert.deepEqual(rank(practice), rank(expert));
+});
+
+test("cloud harbor keeps coached successes out of independent progression and validly resumes in progress", () => {
+  let save = questReducer(freshQuest, { type: "dispatch-start", tier: 1 });
+  save = dispatchPlan(save, 1);
+  assert.equal(save.dispatch?.active?.misses, 1);
+  assert.equal(questReducer(save, { type: "dispatch-launch" }), save);
+  save = dispatchPlan(save, 2);
+  assert.equal(save.dispatch?.active?.misses, 2);
+  assert.ok(isQuestSave(JSON.parse(JSON.stringify(save))));
+  const success = dispatchPlan(save, 3);
+  assert.deepEqual(success.dispatch?.completed, ["morning"]);
+  assert.deepEqual(success.dispatch?.independent, []);
+  assert.ok(isQuestSave(success));
+  assert.equal(isQuestSave({ ...success, dispatch: { ...success.dispatch, independent: ["reserve"] } }), false);
+  save = questReducer(success, { type: "dispatch-return" });
+  save = questReducer(save, { type: "dispatch-start", tier: 1 });
+  assert.equal(save.dispatch?.active?.missionId, "windsong");
+  save = questReducer(save, { type: "dispatch-hint" });
+  save = dispatchPlan(save, 4);
+  assert.deepEqual(save.dispatch?.independent, []);
+  assert.deepEqual(rank(save), { level: 1, experience: 0 });
 });

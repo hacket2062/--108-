@@ -1,38 +1,53 @@
 # 智光學園：108知識遠征
 
-免費兒童學習遊戲的四上工程原型，康軒優先。現有數學示例需要成人陪同試玩，尚未完成正式教材簽核。開發順序為四上、四下、五上、五下、六上、六下。
-
-先讀 [第一輪審核報告](docs/first-round-review.md)。目前版本 0.1.1，修正判分、解析、提示紀錄及存檔流程；維持灰盒美術。
+免費兒童學習遊戲，康軒四年級上學期優先。之後依序開發四下、五上、五下、六上與六下。目前正式教材單元開放數為 0。[開發與驗證進度](docs/round6-to-8-progress.md)
 
 ## 本機使用
 
-需要 Node >=22.12（本次以 24.22.1 驗證）。
+需要 Node.js 22.12 以上。首次使用先安裝依賴。
 
 ~~~sh
 npm install
-npm run lint
-npm test
-npm run build
 npm run dev
 ~~~
 
-本機瀏覽 http://127.0.0.1:3000 。正式託管需 HTTPS。沒有 API key、帳號、付費、廣告或兒童答案上傳。存檔僅保留在同一瀏覽器與同一網站來源；不同網址的存檔不共用。
-
-本次環境使用快取的依賴版本完成檢查，尚未做乾淨環境 npm install／npm ci 或線上漏洞掃描；目前沒有 transitive lockfile。正式發布前補齊乾淨安裝、lockfile 及 CI 驗證。
-
-## 瀏覽器測試
+預設入口在 http://127.0.0.1:3000 。如需試玩寫數與三科原創樣本，啟動專用本機預覽。
 
 ~~~sh
-npx playwright install chromium
-npm run preview -- --host 127.0.0.1 --port 4174 --strictPort
+npm run dev:unit
 ~~~
 
-另開終端執行 npm run test:browser。可用 BASE_URL、CHROME_PATH 指定測試網址與已安裝 Chrome。測試只在獨立瀏覽器 context 使用模擬本機存檔；結果寫入 .audit/browser-results.json，畫面寫入 .audit/screenshots。這些產物預設不進版本控制。
+開啟 [學園試玩室](http://127.0.0.1:4176/unit-lab)。寫數可保存在同一瀏覽器的同一網站來源。國語、英語和自然三個樣本只記錄當次練習。英語播放取決於裝置的本機英語語音，也可使用逐字稿。孩子使用前請由成人先閱覽內容。
+
+遊戲免付費、免登入，程式不會上傳孩子的答案。
+
+## 驗證
+
+~~~sh
+npm run lint
+npm test
+npm run build
+npm run build:unit
+npx playwright install chromium
+~~~
+
+要測兩種建置，分別開兩個終端提供預覽，再開一個終端執行瀏覽器測試。
+
+~~~sh
+npm run preview -- --host 127.0.0.1 --port 4174 --strictPort
+npm run preview:unit
+~~~
+
+~~~sh
+npm run test:browser
+npm run test:browser:unit
+npm run test:browser:lab
+~~~
+
+可用 `BASE_URL`、`UNIT_PREVIEW_ORIGIN` 指定測試網址，`CHROME_PATH` 指定已安裝 Chrome。測試使用獨立瀏覽器環境及模擬存檔；結果與畫面寫入 `.audit`。現階段以本機現有依賴驗證，正式發布還需鎖定依賴與乾淨建置。[發布準備](docs/release-readiness.md)
 
 ## 教材與存檔
 
-curriculum-manifest.json 管理待核對紀錄；題庫與正式單元狀態分開。新增學年度或冊別要另開內容版本，完成學科審題後才開放。
+115 學年度與康軒選書為暫定。教材來源、索引與開放門檻在教材核對頁呈現，單元需完成各項審核才會開放。
 
-新版存檔 v2：解析階段會保存。只有按「看完解析，執行行動」才結算。舊版／損毀／較新版本先保留原檔，從錯誤面板匯出或明確備份後再開始；詳見報告，不直接把舊版最佳紀錄轉成新版成績。
-
-請把修正版程式碼作為 AI Studio 第二輪起點，再加入教材索引 JSON 與匯入指令。本輪不導入完整四年級題庫。
+原分數工程試玩用 v2 存檔。解析階段保存，按「看完解析，執行行動」後結算。舊版、損毀或較新版本會保留，可從錯誤面板匯出，或明確備份後再開始。[第一輪審核](docs/first-round-review.md)

@@ -1,0 +1,299 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones, Hash } from "lucide-react";
+import { listeningSentence, plantObservations, readingSentences, readingTitle, subjects, type SubjectId } from "./subjectLabContent";
+
+const icons = { reading: BookOpen, listening: Headphones, science: FlaskConical };
+const primary = "min-h-12 rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#294d79]";
+const secondary = "inline-flex min-h-12 items-center rounded-xl border border-[#9fb3c7] bg-white px-4 py-2 font-semibold text-[#1e3a5f] hover:bg-[#eef5fc]";
+const card = "rounded-2xl border border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6";
+
+function PlantTable() {
+  return (
+    <div className="space-y-3">
+      <p>三組使用相同的豆種、容器、土壤。從同一天開始，每天記錄澆水量與日照。</p>
+      <table className="w-full table-fixed border-collapse text-center text-sm sm:text-base">
+        <caption className="pb-2 text-left font-bold text-[#1e3a5f]">豆苗七天觀察記錄（模擬資料）</caption>
+        <thead className="bg-[#e5eff6] text-[#1e3a5f]">
+          <tr>
+            <th scope="col" className="w-[14%] p-2">組別</th>
+            <th scope="col" className="px-1 py-2">水量<br />毫升</th>
+            <th scope="col" className="px-1 py-2">日照<br />小時</th>
+            <th scope="col" className="px-1 py-2">長高<br />公分</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plantObservations.map(({ group, water, light, growth }) => (
+            <tr key={group} className="border-b border-[#d4dfec]">
+              <th scope="row" className="p-2">{group}</th>
+              <td>{water}</td><td>{light}</td><td>{growth}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SpeechPrompt({ onTranscript, onHeard }: {
+  onTranscript: () => void;
+  onHeard: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState<"idle" | "playing" | "played" | "unavailable">("idle");
+  const current = useRef<SpeechSynthesisUtterance | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
+    if (current.current) {
+      current.current = null;
+      window.speechSynthesis?.cancel();
+    }
+  }, []);
+
+  function play() {
+    const speech = window.speechSynthesis;
+    const voice = speech?.getVoices().find(item => item.localService && /^en(?:-|$)/i.test(item.lang));
+    if (!voice || typeof window.SpeechSynthesisUtterance !== "function") {
+      setStatus("unavailable");
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(listeningSentence);
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    utterance.rate = 0.85;
+    current.current = utterance;
+    setStatus("playing");
+
+    function finish(success: boolean) {
+      if (current.current !== utterance) return;
+      window.clearTimeout(timer.current);
+      current.current = null;
+      setStatus(success ? "played" : "unavailable");
+      if (success) onHeard();
+    }
+
+    utterance.onend = () => finish(true);
+    utterance.onerror = () => finish(false);
+    timer.current = window.setTimeout(() => {
+      finish(false);
+      speech.cancel();
+    }, 15000);
+    try {
+      speech.speak(utterance);
+    } catch {
+      finish(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={secondary} disabled={status === "playing"} onClick={play}>
+          <Headphones aria-hidden="true" size={18} className="mr-2 shrink-0" /> 播放英語指令
+        </button>
+        <button
+          type="button" className={secondary} aria-expanded={open} aria-controls="listening-transcript"
+          onClick={() => {
+            if (!open) onTranscript();
+            setOpen(!open);
+          }}
+        >
+          {open ? "收起逐字稿" : "看逐字稿"}
+        </button>
+      </div>
+      <p className="text-sm text-[#37526d]" role="status">
+        {status === "playing" && "正在播放。"}
+        {status === "played" && "播放完畢，可再播放。"}
+        {status === "unavailable" && "這台裝置目前無法播放本機英語語音。你可以看逐字稿繼續練習。"}
+      </p>
+      <div id="listening-transcript" hidden={!open}>
+        {open && <p lang="en" className="rounded-lg bg-[#eef5fc] p-3 font-semibold">{listeningSentence}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Exercise({ id }: { id: SubjectId }) {
+  const exercise = subjects[id];
+  const [step, setStep] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<"correct" | "retry" | null>(null);
+  const [firstTry, setFirstTry] = useState(0);
+  const [retried, setRetried] = useState(false);
+  const [readTranscript, setReadTranscript] = useState(false);
+  const [heard, setHeard] = useState(false);
+  const [message, setMessage] = useState("");
+  const [run, setRun] = useState(0);
+  const prompt = useRef<HTMLHeadingElement>(null);
+  const result = useRef<HTMLHeadingElement>(null);
+  const explanation = useRef<HTMLHeadingElement>(null);
+  const task = exercise.steps[step];
+
+  useEffect(() => {
+    if (step > 0 || run > 0) (task ? prompt : result).current?.focus();
+  }, [step, run, task]);
+
+  useEffect(() => {
+    if (feedback === "correct") explanation.current?.focus();
+  }, [feedback]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!task || feedback === "correct") return;
+    if (id === "listening" && !heard && !readTranscript) {
+      setMessage("先播放完整指令，或打開逐字稿。");
+      return;
+    }
+    if (selected === null) {
+      setMessage("請先選一個答案。");
+      return;
+    }
+    setMessage("");
+    if (selected === task.correctIndex) {
+      setFeedback("correct");
+      if (!retried) setFirstTry(firstTry + 1);
+    } else {
+      setFeedback("retry");
+      setRetried(true);
+    }
+  }
+
+  function clearStep() {
+    setSelected(null);
+    setFeedback(null);
+    setRetried(false);
+    setMessage("");
+  }
+
+  function restart() {
+    clearStep();
+    setFirstTry(0);
+    setReadTranscript(false);
+    setHeard(false);
+    setStep(0);
+    setRun(run + 1);
+  }
+
+  return (
+    <div className="space-y-4">
+      <section className={card + " space-y-4"} aria-labelledby="exercise-title">
+        <div>
+          <p className="text-sm font-semibold text-[#65512c]">{exercise.label}</p>
+          <h1 id="exercise-title" className="mt-1 text-2xl font-black">{exercise.title}</h1>
+        </div>
+        {task && <p>{exercise.instruction}</p>}
+        {task && id === "reading" && (
+          <div className="space-y-2 rounded-xl bg-[#edf4fa] p-4">
+            <h2 className="font-bold">{readingTitle}</h2>
+            <p>{readingSentences.join("")}</p>
+          </div>
+        )}
+        {task && id === "listening" && (
+          <SpeechPrompt key={run}
+            onTranscript={() => { setReadTranscript(true); setMessage(""); }}
+            onHeard={() => { setHeard(true); setMessage(""); }}
+          />
+        )}
+        {task && id === "science" && <PlantTable />}
+        {!task && (
+          <div className="space-y-3">
+            <h2 ref={result} tabIndex={-1} className="text-xl font-bold">本次練習完成</h2>
+            <p>首次作答正確 {firstTry}／{exercise.steps.length} 步。</p>
+            {id === "listening" && <p>{readTranscript ? "本次使用了逐字稿。" : "本次使用語音完成練習。"}</p>}
+            <button type="button" className={primary} onClick={restart}>再練一次</button>
+          </div>
+        )}
+      </section>
+      {task && (
+        <section className={card} aria-labelledby="step-title">
+          <form onSubmit={submit} className="space-y-4">
+            <p className="text-sm font-semibold text-[#65512c]">第 {step + 1}／{exercise.steps.length} 步</p>
+            <fieldset disabled={feedback === "correct"} className="min-w-0 space-y-2">
+              <legend className="mb-3 max-w-full">
+                <h2 id="step-title" ref={prompt} tabIndex={-1} className="text-lg font-bold">{task.prompt}</h2>
+              </legend>
+              {task.choices.map((option, index) => (
+                <label key={option} className="flex min-h-12 items-start gap-3 rounded-lg border border-[#9fb3c7] bg-white px-3 py-3 has-checked:border-[#294d79] has-checked:bg-[#e4effb] has-focus-visible:outline-2 has-focus-visible:outline-[#aa6913]">
+                  <input type="radio" name="choice" checked={selected === index} className="mt-1 size-4 shrink-0 accent-[#1e3a5f]"
+                    onChange={() => { setSelected(index); setFeedback(null); setMessage(""); }} />
+                  <span>{option}</span>
+                </label>
+              ))}
+            </fieldset>
+            {feedback !== "correct" && <button className={primary} type="submit">確認答案</button>}
+            <div role="status">
+              {message && <p>{message}</p>}
+              {feedback === "retry" && <p className="rounded-lg bg-[#fff2d4] p-3">再試一次。{task.hint}</p>}
+            </div>
+            {feedback === "correct" && (
+              <div className="space-y-3 rounded-lg bg-[#e8f5ed] p-4 text-[#163c28]">
+                <h3 ref={explanation} tabIndex={-1} className="font-bold">答對了</h3>
+                <p>{task.explanation}</p>
+                <button className={primary} type="button" onClick={() => { clearStep(); setStep(step + 1); }}>
+                  {step + 1 < exercise.steps.length ? "下一步" : "看練習結果"}
+                </button>
+              </div>
+            )}
+          </form>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function LabMenu() {
+  return (
+    <section className={card + " space-y-5"}>
+      <div>
+        <h1 className="text-3xl font-black leading-tight">學園試玩室</h1>
+        <p className="mt-2">選一個練習，試試不同的學習玩法。</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(Object.keys(subjects) as SubjectId[]).map(id => {
+          const subject = subjects[id];
+          const Icon = icons[id];
+          return (
+            <a key={id} href={"/unit-lab?subject=" + id} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
+              <Icon aria-hidden="true" className="size-6 shrink-0 text-[#1e3a5f]" />
+              <div>
+                <p className="text-sm font-semibold text-[#65512c]">{subject.label}</p>
+                <h2 className="mt-1 text-lg font-bold">{subject.title}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-[#37526d]">{subject.instruction}</p>
+              </div>
+              <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
+            </a>
+          );
+        })}
+        <a href="/unit-preview" className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
+          <Hash aria-hidden="true" className="size-6 shrink-0 text-[#1e3a5f]" />
+          <div>
+            <p className="text-sm font-semibold text-[#65512c]">數學</p>
+            <h2 className="mt-1 text-lg font-bold">星庫寫數練習</h2>
+            <p className="mt-1 text-sm leading-relaxed text-[#37526d]">用位值盤練習，再挑戰生活情境。</p>
+          </div>
+          <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
+        </a>
+      </div>
+    </section>
+  );
+}
+
+export default function SubjectLab() {
+  const subject = new URLSearchParams(window.location.search).get("subject");
+  const id = subject === "reading" || subject === "listening" || subject === "science" ? subject : null;
+
+  return (
+    <main className="academy-canvas min-h-dvh px-3 py-5 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <a href={id ? "/unit-lab" : "/"} className="inline-flex min-h-11 items-center gap-1 font-semibold text-[#1e3a5f]">
+            <ChevronLeft aria-hidden="true" size={18} /> {id ? "回試玩室" : "回學園"}
+          </a>
+          <p className="text-sm font-semibold text-[#65512c]">內部預覽 · 教材待審</p>
+        </header>
+        {id ? <Exercise id={id} /> : <LabMenu />}
+      </div>
+    </main>
+  );
+}

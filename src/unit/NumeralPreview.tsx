@@ -1,0 +1,302 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { BookOpen, ChevronLeft, Lightbulb } from "lucide-react";
+import { QUESTIONS } from "./numeralContent";
+import {
+  applyUnitAction, isNumeral, MAX_DRAFT_LENGTH, normalizeDigits, startUnit, summarize,
+  type UnitSave,
+} from "./numeralSession";
+import { persistUnit, readUnit, UNIT_BACKUP_KEY, UNIT_SAVE_KEY, type LoadedUnit } from "./numeralStorage";
+
+const primary = "rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#152b47] disabled:opacity-60";
+const secondary = "rounded-xl border border-[#d4c5a2] bg-white px-4 py-2 font-bold text-[#1e3a5f] hover:bg-[#f4f8fd] disabled:opacity-60";
+
+function PlaceValueBoard({ draft }: { draft: string }) {
+  const digits = normalizeDigits(draft);
+  const cells = (/^[0-9]{1,8}$/.test(digits) ? digits : "").padStart(8, " ").split("");
+  const groups = [
+    { title: "萬級", labels: ["千萬", "百萬", "十萬", "萬"] },
+    { title: "個級", labels: ["千", "百", "十", "個"] },
+  ];
+  return (
+    <section aria-label="位值盤" className="rounded-xl border border-[#e6dfce] bg-[#faf7ee] p-3 sm:p-4">
+      <p className="mb-3 font-bold">位值盤 <span className="text-sm font-normal">從右邊的個位開始放。</span></p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {groups.map((group, index) => (
+          <table key={group.title} className="w-full table-fixed border-separate border-spacing-1 text-center">
+            <caption className="font-bold text-[#37526d]">{group.title}</caption>
+            <thead><tr>{group.labels.map(label => <th key={label} scope="col" className="text-sm font-medium">{label}</th>)}</tr></thead>
+            <tbody><tr>{group.labels.map((label, offset) => (
+              <td key={label} className="rounded-lg border border-[#d4dfec] bg-white p-1 font-math text-lg">
+                {cells[index * 4 + offset].trim() || <span aria-label="空位">–</span>}
+              </td>
+            ))}</tr></tbody>
+          </table>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function explainError(error: unknown) {
+  return error instanceof DOMException
+    ? "瀏覽器無法儲存進度。請確認儲存空間與設定，再重新載入。"
+    : error instanceof Error ? error.message : "進度尚未保存。";
+}
+
+export default function NumeralPreview() {
+  const [initial] = useState(() => {
+    try {
+      return { loaded: readUnit(localStorage), issue: null };
+    } catch (error) {
+      return { loaded: { raw: null, save: null }, issue: explainError(error) };
+    }
+  });
+  const current = useRef<LoadedUnit>(initial.loaded);
+  const queue = useRef(Promise.resolve());
+  const issueRef = useRef(initial.issue);
+  const pending = useRef(0);
+  const actionLock = useRef(false);
+  const failedDraft = useRef<UnitSave | null>(null);
+  const [save, setSave] = useState(initial.loaded.save);
+  const [draft, setDraft] = useState(save?.draft ?? "");
+  const [issue, setIssue] = useState(initial.issue);
+  const [feedback, setFeedback] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  function fail(message: string) {
+    issueRef.current = message;
+    setIssue(message);
+  }
+
+  useEffect(() => {
+    function changed(event: StorageEvent) {
+      if (event.storageArea !== localStorage ||
+        (event.key !== null && event.key !== UNIT_SAVE_KEY)) return;
+      // Read the live value, since events from earlier writes can arrive later.
+      try {
+        if (localStorage.getItem(UNIT_SAVE_KEY) !== current.current.raw) {
+          fail("另一個分頁已更新進度。請重新載入。");
+        }
+      } catch (error) {
+        fail(explainError(error));
+      }
+    }
+    function beforeUnload(event: BeforeUnloadEvent) {
+      if (pending.current > 0) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    }
+    window.addEventListener("storage", changed);
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => {
+      window.removeEventListener("storage", changed);
+      window.removeEventListener("beforeunload", beforeUnload);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (entered) heading.current?.focus();
+  }, [entered, save?.questionId, save?.phase]);
+
+  function enqueue(change: (previous: UnitSave | null) => UnitSave | null, after?: (next: UnitSave | null) => void) {
+    pending.current += 1;
+    setSaving(true);
+    queue.current = queue.current.then(async () => {
+      if (issueRef.current) return;
+      try {
+        const previous = current.current;
+        const next = change(previous.save);
+        if (next !== previous.save && next) {
+          failedDraft.current = next;
+          if (!navigator.locks) throw new Error("此瀏覽器無法保護分頁之間的進度，請使用支援的瀏覽器。");
+          current.current = await navigator.locks.request(UNIT_SAVE_KEY, () => {
+            if (issueRef.current) throw new Error(issueRef.current);
+            return persistUnit(localStorage, previous.raw, next);
+          });
+          failedDraft.current = null;
+          setSave(next);
+        }
+        after?.(next);
+      } catch (error) {
+        fail(explainError(error));
+      }
+    }).finally(() => {
+      pending.current -= 1;
+      if (pending.current === 0) setSaving(false);
+    });
+    return queue.current;
+  }
+
+  function perform(change: (previous: UnitSave | null) => UnitSave | null, after?: (next: UnitSave | null) => void) {
+    if (actionLock.current || issueRef.current) return;
+    actionLock.current = true;
+    setBusy(true);
+    void enqueue(change, after).finally(() => {
+      actionLock.current = false;
+      setBusy(false);
+    });
+  }
+
+  function begin(restart = false) {
+    perform(
+      previous => previous && !restart ? previous : startUnit(previous, crypto.randomUUID()),
+      next => {
+        setDraft(next?.draft ?? "");
+        setFeedback("");
+        setEntered(true);
+      },
+    );
+  }
+
+  function changeDraft(value: string) {
+    if (actionLock.current || issueRef.current) return;
+    const bounded = value.slice(0, MAX_DRAFT_LENGTH);
+    setDraft(bounded);
+    setFeedback("");
+    void enqueue(previous => previous ? applyUnitAction(previous, { type: "draft", value: bounded }) : previous);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (actionLock.current || issueRef.current) return;
+    if (!isNumeral(normalizeDigits(draft))) {
+      setFeedback("請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。");
+      return;
+    }
+    perform(previous => previous ? applyUnitAction(previous, { type: "submit" }) : previous, next => {
+      if (next?.phase === "answer") setFeedback("再試一次。看看每個數字放在哪一位。");
+      setDraft(next?.draft ?? "");
+    });
+  }
+
+  function downloadProgress() {
+    try {
+      const data = JSON.stringify({
+        saved: localStorage.getItem(UNIT_SAVE_KEY),
+        backup: localStorage.getItem(UNIT_BACKUP_KEY),
+        unsaved: failedDraft.current,
+        currentInput: draft,
+      }, null, 2);
+      const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "zhiguang-numeral-preview.json";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      fail("瀏覽器拒絕讀取儲存資料，無法匯出。");
+    }
+  }
+
+  const index = QUESTIONS.findIndex(question => question.id === save?.questionId);
+  const question = QUESTIONS[index];
+  const record = save?.records[index];
+  const result = save?.phase === "summary" ? summarize(save) : null;
+
+  return (
+    <main className="academy-canvas min-h-dvh px-3 py-5 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-2xl space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <a href="/" className="inline-flex min-h-11 items-center gap-1 font-semibold text-[#1e3a5f]">
+            <ChevronLeft aria-hidden="true" size={18} /> 回學園
+          </a>
+          <div className="text-sm text-[#37526d]" role="status">
+            {issue ? "未保存" : saving ? "保存中…" : save ? "已保存" : ""}
+          </div>
+        </header>
+        <section className="space-y-5 rounded-2xl border-2 border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3">
+            <BookOpen aria-hidden="true" className="mt-1 shrink-0 text-[#1e3a5f]" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-black leading-tight">星庫寫數練習</h1>
+              <p className="mt-1 text-sm text-[#65512c]">內部預覽 · 教材待審</p>
+            </div>
+          </div>
+
+          {issue ? (
+            <div className="space-y-3">
+              <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-900">{issue}</p>
+              <div className="flex flex-wrap gap-2">
+                <button className={primary} onClick={() => location.reload()}>重新載入</button>
+                <button className={secondary} onClick={downloadProgress}>匯出進度</button>
+              </div>
+            </div>
+          ) : !entered ? (
+            <div className="space-y-4">
+              <p>把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。</p>
+              <p className="text-sm text-[#37526d]">範圍是 0 到 99,999,999。進度存在這個瀏覽器。</p>
+              <button className={primary} disabled={busy} onClick={() => begin()}>
+                {save?.phase === "summary" ? "查看上次結果" : save ? "繼續練習" : "開始練習"}
+              </button>
+            </div>
+          ) : result ? (
+            <div className="space-y-4">
+              <h2 ref={heading} tabIndex={-1} className="text-xl font-bold">本次練習完成</h2>
+              <dl className="space-y-2 rounded-xl border border-[#d4dfec] bg-[#f4f8fd] p-4">
+                <div><dt className="inline">位值盤練習 </dt><dd className="inline font-bold">{result.practice}／2 題</dd></div>
+                <div><dt className="inline">新題無輔助首答正確 </dt><dd className="inline font-bold">{result.independent}／2 題</dd></div>
+                <div><dt className="inline">提示後完成 </dt><dd className="inline font-bold">{result.hinted} 題</dd></div>
+                <div><dt className="inline">看示範後完成 </dt><dd className="inline font-bold">{result.demonstrated} 題</dd></div>
+                <div><dt className="inline">答錯後完成 </dt><dd className="inline font-bold">{result.retried} 題</dd></div>
+                <div><dt className="inline">重複練習 </dt><dd className="inline font-bold">{result.repeated} 題</dd></div>
+              </dl>
+              <button className={primary} disabled={busy} onClick={() => begin(true)}>再練一次</button>
+            </div>
+          ) : question && record && save ? (
+            <div className="space-y-4">
+              <p className="font-semibold text-[#37526d]">
+                {question.phase === "practice" ? "位值盤練習" : "生活情境"} · 第 {index + 1}／{QUESTIONS.length} 題
+                {record.repeated ? " · 複習題" : ""}
+              </p>
+              <h2 ref={heading} tabIndex={-1} className="text-lg font-bold leading-relaxed">{question.prompt}</h2>
+
+              {save.phase === "review" ? (
+                <div className="space-y-3 rounded-xl border border-[#bbded3] bg-[#eff8f4] p-4">
+                  <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>
+                  <p>{question.explanation}</p>
+                  <button className={primary} disabled={busy} onClick={() => perform(
+                    previous => previous ? applyUnitAction(previous, { type: "confirm" }) : previous,
+                    next => { setDraft(next?.draft ?? ""); setFeedback(""); },
+                  )}>看完解析，繼續</button>
+                </div>
+              ) : (
+                <>
+                  {question.phase === "practice" && <PlaceValueBoard draft={draft} />}
+                  <form className="space-y-3" noValidate onSubmit={submit}>
+                    <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>
+                    <input id="numeral-answer" type="text" inputMode="numeric" autoComplete="off"
+                      spellCheck={false} maxLength={MAX_DRAFT_LENGTH} value={draft}
+                      aria-describedby="numeral-format numeral-feedback" disabled={busy}
+                      className="min-h-12 w-full min-w-0 rounded-xl border border-[#8098af] bg-white px-3 py-2 font-math text-lg focus-visible:outline-2 focus-visible:outline-[#9c650d]"
+                      onChange={event => changeDraft(event.target.value)} />
+                    <p id="numeral-format" className="text-sm text-[#37526d]">直接填數字，例如 <span className="whitespace-nowrap">1200</span>。</p>
+                    <p id="numeral-feedback" aria-live="polite" className="text-[#874215]">{feedback}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="submit" disabled={busy} className={primary}>送出答案</button>
+                      <button type="button" disabled={busy || record.hintLevel === 3} className={secondary}
+                        onClick={() => perform(previous => previous ? applyUnitAction(previous, { type: "hint" }) : previous)}>
+                        <Lightbulb aria-hidden="true" className="mr-1 inline" size={17} />
+                        {record.hintLevel === 0 ? "看提示" : record.hintLevel === 2 ? "看示範" : record.hintLevel === 3 ? "已顯示示範" : "下一個提示"}
+                      </button>
+                    </div>
+                  </form>
+                  {record.hintLevel > 0 && (
+                    <div role="status" className="rounded-xl bg-amber-50 p-3 text-[#654513]">
+                      <span className="font-bold">{record.hintLevel === 3 ? "示範 " : "提示 "}</span>
+                      {question.hints[record.hintLevel - 1]}
+                    </div>
+                  )}
+                </>
+              )}
+              <button className={secondary} disabled={busy || saving} onClick={() => setEntered(false)}>存檔休息</button>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </main>
+  );
+}

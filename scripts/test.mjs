@@ -21,6 +21,7 @@ const compiled = spawnSync(
     "--types",
     "node",
     "src/game/gameLogic.test.ts",
+    "src/unit/numeralSession.test.ts",
   ],
   { stdio: "inherit" },
 );
@@ -28,7 +29,7 @@ if (compiled.status !== 0) process.exit(compiled.status ?? 1);
 writeFileSync(out + "/package.json", '{"type":"commonjs"}');
 const run = spawnSync(
   process.execPath,
-  ["--test", out + "/src/game/gameLogic.test.js"],
+  ["--test", out + "/src/game/gameLogic.test.js", out + "/src/unit/numeralSession.test.js"],
   { stdio: "inherit" },
 );
 process.exit(run.status ?? 1);

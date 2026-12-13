@@ -6,6 +6,7 @@ import {
   CURRICULUM_RECORDS,
   MISSING_FIELD_LABEL,
   PLAYABLE_STAGES,
+  REQUIRED_RELEASE_CHECKS,
   TERM_ROADMAP,
   evaluateUnitReleaseGate,
   formatBookSeriesLabel,
@@ -467,20 +468,16 @@ test("three-state separation, release gates, missing fields, and fraction unit p
   assert.equal(prematurelyEnabled.canRelease, false);
   assert.ok(prematurelyEnabled.blockingReasons.length >= 4);
 
-  // Only passes when every textbook, review, content, and policy gate is met
-  const fullyApproved = evaluateUnitReleaseGate(
-    { ...mathS1, schoolBookConfirmed: true, fullTocConfirmed: true },
-    {
-      ...unit9,
-      alignmentApproved: true,
-      contentReviewStatus: "approved",
-      releaseEnabled: true,
-      questions: [{ id: "approved-sample-1" }],
-    },
-    CURRICULUM_INDEX.releasePolicy.requires,
-  );
-  assert.equal(fullyApproved.canRelease, true);
-  assert.equal(fullyApproved.blockingReasons.length, 0);
+  // Flags plus a placeholder question never constitute reviewed content.
+  const flagsOnly = { ...unit9, alignmentApproved: true,
+    contentReviewStatus: "approved" as const, releaseEnabled: true,
+    questions: [{ id: "placeholder" }] };
+  assert.equal(evaluateUnitReleaseGate(
+    { ...mathS1, schoolBookConfirmed: true, fullTocConfirmed: true }, flagsOnly,
+  ).canRelease, false);
+  assert.equal(getThreeStageStatus(
+    { ...mathS1, schoolBookConfirmed: true, fullTocConfirmed: true }, flagsOnly,
+  ).gameContent.released, false);
 
   // Validator catches unapproved release violations and unconfirmed alignment
   const tampered = structuredClone(CURRICULUM_INDEX);
@@ -493,5 +490,97 @@ test("three-state separation, release gates, missing fields, and fraction unit p
       tampered.books[0].units[0].id,
     ),
   );
+});
+
+/** 合成資料只驗證規則，不寫回教材 JSON，也不代表任何教材已審核。 */
+function approvedFixture() {
+  const index = structuredClone(CURRICULUM_INDEX);
+  index.baseline.schoolSelectionConfirmed = true;
+  index.baseline.status = "confirmed";
+  const book = index.books.find(b => b.subject === "math" && b.semester === 1)!;
+  book.schoolBookConfirmed = true;
+  book.fullTocConfirmed = true;
+  const unit = book.units[0];
+  Object.assign(unit, {
+    alignmentApproved: true, contentReviewStatus: "approved", releaseEnabled: true,
+    pageRange: "test-only", curriculumCodes: ["synthetic-test-code"],
+    learningObjectives: ["synthetic objective"],
+    questions: [{ id: "synthetic-1", prompt: "test prompt", answer: 0, explanation: "test explanation" }],
+    releaseChecks: Object.fromEntries(REQUIRED_RELEASE_CHECKS.map(req =>
+      [req, { passed: true, evidence: `synthetic test evidence: ${req}` }])),
+  });
+  return { index, book, unit };
+}
+
+test("persisted review evidence drives validator, status and official list consistently", () => {
+  const original = approvedFixture();
+  const index = JSON.parse(JSON.stringify(original.index));
+  const book = index.books.find((b: { id: string }) => b.id === original.book.id);
+  const unit = book.units[0];
+  assert.equal(validateCurriculumIndex(index).valid, true);
+  assert.equal(evaluateUnitReleaseGate(book, unit, index).canRelease, true);
+  assert.equal(getThreeStageStatus(book, unit, index).gameContent.released, true);
+  assert.equal(getPlayableOfficialUnits(1, "math", index).length, 1);
+  for (const req of REQUIRED_RELEASE_CHECKS) {
+    const { index, book, unit } = approvedFixture();
+    delete unit.releaseChecks![req];
+    assert.equal(evaluateUnitReleaseGate(book, unit, index).canRelease, false, req);
+    assert.equal(getThreeStageStatus(book, unit, index).gameContent.released, false, req);
+    assert.equal(getPlayableOfficialUnits(undefined, undefined, index).length, 0, req);
+    assert.equal(validateCurriculumIndex(index).valid, false, req);
+  }
+});
+
+test("provisional selection, blank evidence and placeholder content cannot unlock a unit", () => {
+  const changes = [
+    (f: ReturnType<typeof approvedFixture>) => { f.index.baseline.schoolSelectionConfirmed = false; },
+    (f: ReturnType<typeof approvedFixture>) => { f.index.baseline.status = "provisional_pending_user_confirmation"; },
+    (f: ReturnType<typeof approvedFixture>) => { f.unit.releaseChecks!.school_book_match!.evidence = "  "; },
+    (f: ReturnType<typeof approvedFixture>) => { f.unit.questions = [{ id: "empty" }]; },
+    (f: ReturnType<typeof approvedFixture>) => { f.unit.learningObjectives = []; },
+    (f: ReturnType<typeof approvedFixture>) => { f.unit.curriculumCodes = []; },
+    (f: ReturnType<typeof approvedFixture>) => { f.unit.pageRange = null; },
+    (f: ReturnType<typeof approvedFixture>) => { f.unit.questions = [null]; },
+  ];
+  for (const change of changes) {
+    const f = approvedFixture(); change(f);
+    assert.equal(evaluateUnitReleaseGate(f.book, f.unit, f.index).canRelease, false);
+    assert.equal(getThreeStageStatus(f.book, f.unit, f.index).gameContent.released, false);
+    assert.equal(getPlayableOfficialUnits(undefined, undefined, f.index).length, 0);
+  }
+});
+
+test("release policy cannot remove, duplicate or replace any mandatory check", () => {
+  for (const requires of [[], [REQUIRED_RELEASE_CHECKS[0]],
+    Array(4).fill(REQUIRED_RELEASE_CHECKS[0]), [...REQUIRED_RELEASE_CHECKS, "unknown"]]) {
+    const { index, book, unit } = approvedFixture();
+    index.releasePolicy.requires = requires;
+    assert.equal(validateCurriculumIndex(index).valid, false);
+    assert.equal(evaluateUnitReleaseGate(book, unit, index).canRelease, false);
+    assert.equal(getPlayableOfficialUnits(undefined, undefined, index).length, 0);
+  }
+});
+
+test("index validation rejects missing books, sources, IDs and malformed field types without throwing", () => {
+  const cases: unknown[] = [null, {}, { sources: null, books: null }];
+  for (const mutate of [
+    (i: any) => i.books.pop(),
+    (i: any) => { i.books[0].sourceIds = []; },
+    (i: any) => { i.books[0].units[0].sourceIds = []; },
+    (i: any) => { i.books[0].units = null; },
+    (i: any) => { i.books[0].units[0].questions = null; },
+    (i: any) => { i.books[0].units[0].releaseEnabled = "false"; },
+    (i: any) => { i.books[0].units[0].evidenceStatus = "made_up"; },
+    (i: any) => { i.books[0].units[0].id = i.books[0].units[1].id; },
+    (i: any) => { i.books[0].subject = i.books[1].subject; i.books[0].semester = i.books[1].semester; },
+  ]) {
+    const i = structuredClone(CURRICULUM_INDEX); mutate(i); cases.push(i);
+  }
+  for (const candidate of cases) {
+    assert.equal(validateCurriculumIndex(candidate).valid, false);
+  }
+  const { index, book, unit } = approvedFixture();
+  unit.sourceIds = [];
+  assert.equal(getThreeStageStatus(book, unit, index).publicSource.checked, false);
 });
 

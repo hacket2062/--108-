@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
-import { MATH_PREVIEWS, type MathPreviewMode } from "./unit/mathPreviewCatalog";
+import { MATH_PREVIEWS, MATH_PREVIEW_ORDER } from "./unit/mathPreviewCatalog";
 import "./index.css";
 
 const root = createRoot(document.getElementById("root")!);
@@ -10,7 +10,7 @@ const localPreview =
   ["127.0.0.1", "localhost", "[::1]"].includes(window.location.hostname);
 
 const mathMode = localPreview
-  ? (Object.keys(MATH_PREVIEWS) as MathPreviewMode[]).find(mode => MATH_PREVIEWS[mode].path === previewPath)
+  ? MATH_PREVIEW_ORDER.find(mode => MATH_PREVIEWS[mode].path === previewPath)
   : undefined;
 
 if (mathMode) {

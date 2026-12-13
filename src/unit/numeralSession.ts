@@ -54,7 +54,7 @@ export function isNumeral(value: unknown): value is string {
   return typeof value === "string" && /^(0|[1-9][0-9]{0,7})$/.test(value);
 }
 
-function parseNumeral(value: string) {
+export function parseNumeral(value: string) {
   const normalized = normalizeDigits(value);
   return isNumeral(normalized) ? normalized : null;
 }

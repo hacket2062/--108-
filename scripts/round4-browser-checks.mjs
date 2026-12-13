@@ -12,6 +12,10 @@ const compareHeading = "星庫大數比較";
 const readRoute = "/read-preview";
 const readKey = "zhiguang_108_read_preview_v1";
 const readHeading = "星庫讀數練習";
+const calcRoute = "/calculate-preview";
+const calcKey = "zhiguang_108_calc_preview_v1";
+const calcHeading = "星庫大數加減";
+const calcAnswers = ["9002230", "20449950", "0", "26213541", "17155250", "3505125"];
 const unitKey = "zhiguang_108_unit_preview_v1";
 const oldKey = "zhiguang_108_khs_r1_save_v1";
 const results = [];
@@ -404,6 +408,91 @@ try {
     await page.keyboard.press("Enter");
     await button(page, "看完解析，繼續").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }, { width: 320, height: 844 });
+
+  await run("arithmetic opens from the math trail but never appears in the default build", async page => {
+    await page.goto(normal + calcRoute);
+    await page.locator("[data-start]").waitFor();
+    assert.equal(await page.getByRole("heading", { name: calcHeading }).count(), 0);
+    await page.goto(preview + "/unit-lab");
+    const trail = page.getByRole("region", { name: "數學學習路線" });
+    await trail.getByText("本機已完成 0／4 關").waitFor();
+    await trail.getByRole("link", { name: /星庫大數加減/ }).click();
+    await page.getByRole("heading", { name: calcHeading }).waitFor();
+  });
+
+  await run("arithmetic completes all six questions, supports carry, borrow and zero, and hides the board for transfer", async page => {
+    await page.goto(preview + calcRoute);
+    await button(page, "開始練習").click();
+    const board = page.getByRole("table", { name: "加減位值表" });
+    await board.waitFor();
+    await answerBox(page).fill("９００２２３０");
+    await board.getByRole("row", { name: /答案.*900.*2230/ }).waitFor();
+    await page.screenshot({ path: ".audit/screenshots/arithmetic-practice.png", fullPage: true });
+    await button(page, "送出答案").click();
+    await saved(page, { phase: "review" }, calcKey);
+    await page.reload();
+    await button(page, "繼續練習").click();
+    await page.getByText("9,002,230", { exact: true }).waitFor();
+    await confirm(page);
+    await submit(page, calcAnswers[1]);
+    await confirm(page);
+    await submit(page, "０");
+    assert.deepEqual((await loadUnit(page, calcKey)).records[2].firstAnswer, { value: "0", correct: true });
+    await confirm(page);
+    await answerBox(page).waitFor();
+    assert.equal(await board.count(), 0);
+    await submit(page, calcAnswers[3]);
+    await confirm(page);
+    await button(page, "看提示").click();
+    await page.getByText(/從原有的數量扣掉已撥出的數量/).waitFor();
+    await submit(page, calcAnswers[4]);
+    await confirm(page);
+    await submit(page, calcAnswers[5]);
+    await confirm(page);
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
+    assert.match(await page.getByText("位值加減練習").locator("..").textContent(), /3／3/);
+    assert.match(await page.getByText("新題無輔助首答正確").locator("..").textContent(), /2／3/);
+    assert.match(await page.getByText("提示後完成").locator("..").textContent(), /1 題/);
+  });
+
+  await run("math trail updates across tabs and isolates a corrupt save", async (page, context) => {
+    await page.goto(preview + "/unit-lab");
+    const trail = page.getByRole("region", { name: "數學學習路線" });
+    const writing = trail.getByRole("link", { name: /星庫寫數練習/ });
+    const reading = trail.getByRole("link", { name: /星庫讀數練習/ });
+    await writing.getByText("尚未開始", { exact: true }).waitFor();
+    const playPage = watch(await context.newPage());
+    await begin(playPage);
+    await writing.getByText("進行中 0／4 題", { exact: true }).waitFor();
+    for (const answer of answers) {
+      await submit(playPage, answer);
+      await confirm(playPage);
+    }
+    await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
+    await trail.getByText("本機已完成 1／4 關").waitFor();
+    await playPage.evaluate(key => localStorage.setItem(key, "corrupt-test"), readKey);
+    await reading.getByText("進度待檢查", { exact: true }).waitFor();
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), readKey), "corrupt-test");
+    await writing.getByText("已完成 4／4 題", { exact: true }).waitFor();
+  });
+
+  await run("arithmetic and math trail reflow at 320px and 200% text", async page => {
+    await page.goto(preview + "/unit-lab");
+    await page.getByRole("region", { name: "數學學習路線" }).waitFor();
+    const assertReflow = async () => {
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    };
+    await assertReflow();
+    await page.getByRole("link", { name: /星庫大數加減/ }).click();
+    await button(page, "開始練習").click();
+    await page.getByRole("table", { name: "加減位值表" }).waitFor();
+    await assertReflow();
+    await answerBox(page).fill(calcAnswers[0]);
+    await answerBox(page).press("Enter");
+    await button(page, "看完解析，繼續").waitFor();
+    await assertReflow();
   }, { width: 320, height: 844 });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

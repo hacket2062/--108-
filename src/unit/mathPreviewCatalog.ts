@@ -14,6 +14,13 @@ export const MATH_PREVIEWS = {
     title: "星庫讀數練習",
     description: "看數字選出對應的中文數名。",
   },
+  arithmetic: {
+    path: "/calculate-preview",
+    title: "星庫大數加減",
+    description: "從位值進借位，練習算合計、剩餘與相差。",
+  },
 } as const;
 
 export type MathPreviewMode = keyof typeof MATH_PREVIEWS;
+
+export const MATH_PREVIEW_ORDER = Object.keys(MATH_PREVIEWS) as MathPreviewMode[];

@@ -6,25 +6,49 @@ export type ExerciseStep = {
   explanation: string;
 };
 
-export const readingTitle = "教室裡的豆苗";
-export const readingSentences = [
+export interface ObservationTableData {
+  intro: string;
+  caption: string;
+  columns: readonly { title: string; unit?: string }[];
+  rows: readonly { label: string; values: readonly number[] }[];
+}
+
+export type SubjectExercise = {
+  label: string;
+  title: string;
+  instruction: string;
+  steps: readonly ExerciseStep[];
+  media:
+    | { kind: "passage"; title: string; sentences: readonly string[] }
+    | { kind: "speech"; sentence: string }
+    | { kind: "observations"; table: ObservationTableData };
+};
+
+const readingTitle = "教室裡的豆苗";
+const readingSentences = [
   "午休後，天空突然變暗。",
   "預報說放學前會下大雨，小晴怕豆苗被大雨打壞，就把豆苗搬進教室。",
   "她將花盆放到窗邊，和同學一起整理桌面。",
 ] as const;
 
-export const listeningSentence = "Please put the blue book under the chair.";
+const listeningSentence = "Please put the blue book under the chair.";
 
-export const plantObservations = [
-  { group: "甲", water: 10, light: 4, growth: 3 },
-  { group: "乙", water: 20, light: 4, growth: 5 },
-  { group: "丙", water: 20, light: 7, growth: 8 },
-] as const;
+const plantTable = {
+  intro: "三組使用相同的豆種、容器、土壤。從同一天開始，每天記錄澆水量與日照。",
+  caption: "豆苗七天觀察記錄（模擬資料）",
+  columns: [{ title: "組別" }, { title: "水量", unit: "毫升" }, { title: "日照", unit: "小時" }, { title: "長高", unit: "公分" }],
+  rows: [
+    { label: "甲", values: [10, 4, 3] },
+    { label: "乙", values: [20, 4, 5] },
+    { label: "丙", values: [20, 7, 8] },
+  ],
+} satisfies ObservationTableData;
 
 export const subjects = {
   reading: {
     label: "國語",
     title: "故事線索",
+    media: { kind: "passage", title: readingTitle, sentences: readingSentences },
     instruction: "讀故事，先找出小晴的理由，再選出支持答案的句子。",
     steps: [
       {
@@ -46,6 +70,7 @@ export const subjects = {
   listening: {
     label: "英語",
     title: "聽指令找位置",
+    media: { kind: "speech", sentence: listeningSentence },
     instruction: "聽完指令後，選出要移動的物品和它要去的位置。需要時可以看逐字稿。",
     steps: [
       {
@@ -67,6 +92,7 @@ export const subjects = {
   science: {
     label: "自然",
     title: "找出公平的比較",
+    media: { kind: "observations", table: plantTable },
     instruction: "讀取模擬觀察記錄，找出只改變澆水量的兩組，再用數據說明結果。",
     steps: [
       {
@@ -92,3 +118,105 @@ export const subjects = {
 } as const;
 
 export type SubjectId = keyof typeof subjects;
+
+export const nextLessons = {
+  reading: {
+    id: "sequence",
+    label: "國語",
+    title: "故事的先後順序",
+    instruction: "讀完短篇故事，找出事件的先後。留意「先」「再」「才」提示的順序。",
+    media: {
+      kind: "passage",
+      title: "修好的借書盒",
+      sentences: [
+        "早上，值日生阿澤看到班上的借書盒底部裂開了。",
+        "他先把書移到桌上，再用紙板加固盒底。",
+        "等午休結束，他才把書放回盒裡。",
+      ],
+    },
+    steps: [
+      {
+        prompt: "阿澤用紙板加固盒底以前，做了什麼？",
+        choices: ["把書移到桌上。", "吃完午餐。", "把書放回盒裡。"],
+        correctIndex: 0,
+        hint: "找故事中「先……再……」的句子。",
+        explanation: "「先把書移到桌上，再用紙板加固盒底」告訴我們，移書發生在加固之前。",
+      },
+      {
+        prompt: "哪個選項依故事的順序列出三件事？",
+        choices: ["加固盒底 → 移書到桌上 → 把書放回盒裡",
+          "移書到桌上 → 把書放回盒裡 → 加固盒底",
+          "移書到桌上 → 加固盒底 → 把書放回盒裡"],
+        correctIndex: 2,
+        hint: "先找上午連續做的兩件事，再看午休之後做了什麼。",
+        explanation: "阿澤先移書，再加固盒底，午休結束之後才把書放回去。",
+      },
+    ],
+  },
+  listening: {
+    id: "sequence",
+    label: "英語",
+    title: "先做什麼，再做什麼",
+    instruction: "聽兩個連在一起的指令，選出先做和接著做的動作。",
+    media: { kind: "speech", sentence: "First, open your notebook. Then, pick up your pencil." },
+    steps: [
+      {
+        prompt: "第一個動作是什麼？",
+        choices: ["拿起鉛筆", "打開筆記本", "闔上筆記本"],
+        correctIndex: 1,
+        hint: "First 後面是第一件事。",
+        explanation: "First, open your notebook. 意思是先打開筆記本。",
+      },
+      {
+        prompt: "打開筆記本之後，接著做什麼？",
+        choices: ["拿起鉛筆", "把鉛筆放下", "合上筆記本"],
+        correctIndex: 0,
+        hint: "聽聽 Then 後面的動詞和物品。",
+        explanation: "Then, pick up your pencil. 意思是接著拿起鉛筆。",
+      },
+    ],
+  },
+  science: {
+    id: "changes",
+    label: "自然",
+    title: "看懂水溫變化",
+    instruction: "用不同時間量到的水溫比較變化，找出資料能支持的說法。",
+    media: {
+      kind: "observations",
+      table: {
+        intro: "這張模擬表記錄同一杯水開始觀察後，在四個時間點的溫度。",
+        caption: "水溫觀察記錄（模擬資料）",
+        columns: [{ title: "時間", unit: "分鐘" }, { title: "水溫", unit: "°C" }],
+        rows: [
+          { label: "0", values: [60] },
+          { label: "5", values: [53] },
+          { label: "10", values: [47] },
+          { label: "15", values: [42] },
+        ],
+      },
+    },
+    steps: [
+      {
+        prompt: "從第 5 分鐘到第 10 分鐘，水溫變了多少？",
+        choices: ["升高 6°C", "下降 11°C", "下降 6°C"],
+        correctIndex: 2,
+        hint: "先找到第 5 和第 10 分鐘的兩筆紀錄，再相減。",
+        explanation: "第 5 分鐘是 53°C，第 10 分鐘是 47°C，所以下降了 6°C。",
+      },
+      {
+        prompt: "哪一句話符合四次量到的紀錄？",
+        choices: ["這杯水每 5 分鐘都剛好降 6°C。",
+          "這四次量到的水溫一次比一次低。",
+          "第 15 分鐘之後水溫一定會一直下降。"],
+        correctIndex: 1,
+        hint: "從 0 到 15 分鐘依序讀數字，也留意最後一筆紀錄的時間。",
+        explanation: "四次讀值依序是 60、53、47、42°C，後一次都比前一次低。資料只記錄到第 15 分鐘。",
+      },
+    ],
+  },
+} satisfies Record<SubjectId, SubjectExercise & { id: string }>;
+
+export function selectSubjectLesson(subject: SubjectId, lesson: string | null): SubjectExercise {
+  const next = nextLessons[subject];
+  return next.id === lesson ? next : subjects[subject];
+}

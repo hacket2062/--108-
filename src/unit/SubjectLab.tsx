@@ -1,33 +1,33 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones, Hash, WholeWord } from "lucide-react";
-import { MATH_PREVIEWS, type MathPreviewMode } from "./mathPreviewCatalog";
-import { listeningSentence, plantObservations, readingSentences, readingTitle, subjects, type SubjectId } from "./subjectLabContent";
+import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones } from "lucide-react";
+import { MathTrail } from "./MathTrail";
+import { nextLessons, selectSubjectLesson, subjects, type ObservationTableData, type SubjectExercise, type SubjectId } from "./subjectLabContent";
 
 const icons = { reading: BookOpen, listening: Headphones, science: FlaskConical };
-const mathIcons = { writing: Hash, comparison: ArrowLeftRight, reading: WholeWord };
 const primary = "min-h-12 rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#294d79]";
 const secondary = "inline-flex min-h-12 items-center rounded-xl border border-[#9fb3c7] bg-white px-4 py-2 font-semibold text-[#1e3a5f] hover:bg-[#eef5fc]";
 const card = "rounded-2xl border border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6";
 
-function PlantTable() {
+function ObservationTable({ data }: { data: ObservationTableData }) {
   return (
     <div className="space-y-3">
-      <p>三組使用相同的豆種、容器、土壤。從同一天開始，每天記錄澆水量與日照。</p>
+      <p>{data.intro}</p>
       <table className="w-full table-fixed border-collapse text-center text-sm sm:text-base">
-        <caption className="pb-2 text-left font-bold text-[#1e3a5f]">豆苗七天觀察記錄（模擬資料）</caption>
+        <caption className="pb-2 text-left font-bold text-[#1e3a5f]">{data.caption}</caption>
         <thead className="bg-[#e5eff6] text-[#1e3a5f]">
           <tr>
-            <th scope="col" className="w-[14%] p-2">組別</th>
-            <th scope="col" className="px-1 py-2">水量<br />毫升</th>
-            <th scope="col" className="px-1 py-2">日照<br />小時</th>
-            <th scope="col" className="px-1 py-2">長高<br />公分</th>
+            {data.columns.map(({ title, unit }, index) => (
+              <th key={title} scope="col" className={index === 0 && !unit ? "w-[14%] p-2" : "px-1 py-2"}>
+                {title}{unit && <><br />{unit}</>}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {plantObservations.map(({ group, water, light, growth }) => (
-            <tr key={group} className="border-b border-[#d4dfec]">
-              <th scope="row" className="p-2">{group}</th>
-              <td>{water}</td><td>{light}</td><td>{growth}</td>
+          {data.rows.map(({ label, values }) => (
+            <tr key={label} className="border-b border-[#d4dfec]">
+              <th scope="row" className="p-2">{label}</th>
+              {values.map((value, index) => <td key={data.columns[index + 1].title}>{value}</td>)}
             </tr>
           ))}
         </tbody>
@@ -36,7 +36,8 @@ function PlantTable() {
   );
 }
 
-function SpeechPrompt({ onTranscript, onHeard }: {
+function SpeechPrompt({ sentence, onTranscript, onHeard }: {
+  sentence: string;
   onTranscript: () => void;
   onHeard: () => void;
 }) {
@@ -60,7 +61,7 @@ function SpeechPrompt({ onTranscript, onHeard }: {
       setStatus("unavailable");
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(listeningSentence);
+    const utterance = new SpeechSynthesisUtterance(sentence);
     utterance.voice = voice;
     utterance.lang = voice.lang;
     utterance.rate = 0.85;
@@ -110,14 +111,14 @@ function SpeechPrompt({ onTranscript, onHeard }: {
         {status === "unavailable" && "這台裝置目前無法播放本機英語語音。你可以看逐字稿繼續練習。"}
       </p>
       <div id="listening-transcript" hidden={!open}>
-        {open && <p lang="en" className="rounded-lg bg-[#eef5fc] p-3 font-semibold">{listeningSentence}</p>}
+        {open && <p lang="en" className="rounded-lg bg-[#eef5fc] p-3 font-semibold">{sentence}</p>}
       </div>
     </div>
   );
 }
 
-function Exercise({ id }: { id: SubjectId }) {
-  const exercise = subjects[id];
+function Exercise({ exercise }: { exercise: SubjectExercise }) {
+  const { media } = exercise;
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "retry" | null>(null);
@@ -143,7 +144,7 @@ function Exercise({ id }: { id: SubjectId }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!task || feedback === "correct") return;
-    if (id === "listening" && !heard && !readTranscript) {
+    if (media.kind === "speech" && !heard && !readTranscript) {
       setMessage("先播放完整指令，或打開逐字稿。");
       return;
     }
@@ -185,24 +186,24 @@ function Exercise({ id }: { id: SubjectId }) {
           <h1 id="exercise-title" className="mt-1 text-2xl font-black">{exercise.title}</h1>
         </div>
         {task && <p>{exercise.instruction}</p>}
-        {task && id === "reading" && (
+        {task && media.kind === "passage" && (
           <div className="space-y-2 rounded-xl bg-[#edf4fa] p-4">
-            <h2 className="font-bold">{readingTitle}</h2>
-            <p>{readingSentences.join("")}</p>
+            <h2 className="font-bold">{media.title}</h2>
+            <p>{media.sentences.join("")}</p>
           </div>
         )}
-        {task && id === "listening" && (
-          <SpeechPrompt key={run}
+        {task && media.kind === "speech" && (
+          <SpeechPrompt key={run} sentence={media.sentence}
             onTranscript={() => { setReadTranscript(true); setMessage(""); }}
             onHeard={() => { setHeard(true); setMessage(""); }}
           />
         )}
-        {task && id === "science" && <PlantTable />}
+        {task && media.kind === "observations" && <ObservationTable data={media.table} />}
         {!task && (
           <div className="space-y-3">
             <h2 ref={result} tabIndex={-1} className="text-xl font-bold">本次練習完成</h2>
             <p>首次作答正確 {firstTry}／{exercise.steps.length} 步。</p>
-            {id === "listening" && <p>{readTranscript ? "本次使用了逐字稿。" : "本次使用語音完成練習。"}</p>}
+            {media.kind === "speech" && <p>{readTranscript ? "本次使用了逐字稿。" : "本次使用語音完成練習。"}</p>}
             <button type="button" className={primary} onClick={restart}>再練一次</button>
           </div>
         )}
@@ -249,46 +250,44 @@ function LabMenu() {
     <section className={card + " space-y-5"}>
       <div>
         <h1 className="text-3xl font-black leading-tight">學園試玩室</h1>
-        <p className="mt-2">選一個練習，試試不同的學習玩法。</p>
+        <p className="mt-2">選擇四上科目和練習。</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(Object.keys(subjects) as SubjectId[]).map(id => {
-          const subject = subjects[id];
-          const Icon = icons[id];
-          return (
-            <a key={id} href={"/unit-lab?subject=" + id} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
-              <Icon aria-hidden="true" className="size-6 shrink-0 text-[#1e3a5f]" />
-              <div>
-                <p className="text-sm font-semibold text-[#65512c]">{subject.label}</p>
-                <h2 className="mt-1 text-lg font-bold">{subject.title}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-[#37526d]">{subject.instruction}</p>
-              </div>
-              <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
-            </a>
-          );
-        })}
-        {(Object.keys(MATH_PREVIEWS) as MathPreviewMode[]).map(mode => {
-          const { path, title, description } = MATH_PREVIEWS[mode];
-          const Icon = mathIcons[mode];
-          return (
-            <a key={mode} href={path} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
-              <Icon aria-hidden="true" className="size-6 shrink-0 text-[#1e3a5f]" />
-              <div>
-                <p className="text-sm font-semibold text-[#65512c]">數學</p>
-                <h2 className="mt-1 text-lg font-bold">{title}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-[#37526d]">{description}</p>
-              </div>
-              <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
-            </a>
-          );
-        })}
-      </div>
+      <MathTrail />
+      {(Object.keys(subjects) as SubjectId[]).map(id => {
+        const subject = subjects[id];
+        const next = nextLessons[id];
+        const href = "/unit-lab?subject=" + id;
+        const Icon = icons[id];
+        return (
+          <section key={id} aria-labelledby={"subject-" + id} className="space-y-3">
+            <h2 id={"subject-" + id} className="flex items-center gap-2 text-xl font-black">
+              <Icon aria-hidden="true" className="size-5 shrink-0 text-[#1e3a5f]" />
+              {subject.label}
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { exercise: subject, path: href },
+                { exercise: next, path: href + "&lesson=" + next.id },
+              ].map(({ exercise, path }) => (
+                <a key={path} href={path} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-bold">{exercise.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-[#37526d]">{exercise.instruction}</p>
+                  </div>
+                  <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
+                </a>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </section>
   );
 }
 
 export default function SubjectLab() {
-  const subject = new URLSearchParams(window.location.search).get("subject");
+  const params = new URLSearchParams(window.location.search);
+  const subject = params.get("subject");
   const id = subject === "reading" || subject === "listening" || subject === "science" ? subject : null;
 
   return (
@@ -300,7 +299,7 @@ export default function SubjectLab() {
           </a>
           <p className="text-sm font-semibold text-[#65512c]">內部預覽 · 教材待審</p>
         </header>
-        {id ? <Exercise id={id} /> : <LabMenu />}
+        {id ? <Exercise exercise={selectSubjectLesson(id, params.get("lesson"))} /> : <LabMenu />}
       </div>
     </main>
   );

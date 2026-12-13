@@ -1,10 +1,11 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { QUESTIONS } from "./numeralContent";
 import { READING_UNIT } from "./readingContent";
 import { applyUnitAction, isUnitSave, normalizeDigits, startUnit, summarize, type UnitSave } from "./numeralSession";
-import { COMPARISON_STORAGE, persistUnit, readUnit, READING_STORAGE, UNIT_BACKUP_KEY, UNIT_SAVE_KEY } from "./numeralStorage";
+import { ARITHMETIC_STORAGE, COMPARISON_STORAGE, MATH_STORAGE, persistUnit, readUnit, READING_STORAGE, UNIT_BACKUP_KEY, UNIT_SAVE_KEY } from "./numeralStorage";
 
 function answer(save: UnitSave, value: string) {
   return applyUnitAction(applyUnitAction(save, { type: "draft", value }), { type: "submit" });
@@ -227,4 +228,51 @@ test("reading keeps the accepted answer scoped to the current question and the r
   assert.equal(storage.getItem(scope.backupKey), initial.raw);
   assert.deepEqual(readUnit(storage), writing);
   assert.deepEqual(readUnit(storage, COMPARISON_STORAGE), comparison);
+});
+
+test("large number arithmetic checks every result including zero and preserves guided and transfer evidence", () => {
+  const unit = ARITHMETIC_UNIT;
+  let save = startUnit(null, "arithmetic", unit);
+  assert.equal(unit.questions.filter(question => question.phase === "practice").length, 3);
+  for (const [index, question] of unit.questions.entries()) {
+    const [a, b] = question.operands;
+    const result = question.operation === "+" ? a + b : a - b;
+    assert.equal(question.answer, String(result));
+    assert.ok(Number.isInteger(result) && result >= 0 && result < 100000000);
+    assert.equal(save.records[index].supportExposed, question.phase === "practice");
+    if (index === 5) save = applyUnitAction(save, { type: "hint" }, unit);
+    const value = result === 0 ? "０" : question.answer;
+    save = applyUnitAction(save, { type: "draft", value }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    if (result === 0) assert.deepEqual(save.records[index].firstAnswer, { value: "0", correct: true });
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(save.phase, "summary");
+  assert.equal(summarize(save, unit).independent, 2);
+  assert.equal(summarize(save, unit).hinted, 1);
+});
+
+test("math preview scopes have separate validated storage and arithmetic backup keys", () => {
+  const scopes = Object.values(MATH_STORAGE);
+  assert.equal(new Set(scopes.flatMap(scope => [scope.key, scope.backupKey])).size, 8);
+  assert.equal(new Set(scopes.map(scope => scope.unit.unitId)).size, 4);
+  const data = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); },
+  };
+  const scope = ARITHMETIC_STORAGE;
+  for (const item of scopes) persistUnit(storage, null, startUnit(null, item.unit.unitId, item.unit), item);
+  const before = new Map(data);
+  const current = readUnit(storage, scope);
+  const next = applyUnitAction(current.save!, { type: "draft", value: "9002230" }, scope.unit);
+  persistUnit(storage, current.raw, next, scope);
+  for (const other of scopes.filter(item => item !== scope)) {
+    assert.equal(storage.getItem(other.key), before.get(other.key));
+    assert.equal(storage.getItem(other.backupKey), null);
+  }
+  assert.equal(storage.getItem(scope.backupKey), current.raw);
+  assert.deepEqual(readUnit(storage, scope).save, next);
 });

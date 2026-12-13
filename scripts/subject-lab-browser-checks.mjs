@@ -87,7 +87,7 @@ try {
     }
     await page.goto(preview + route + "?subject=unknown");
     await heading(page, "學園試玩室").waitFor();
-    assert.equal(await page.getByRole("link").count(), 7);
+    assert.equal(await page.getByRole("link").count(), 11);
     await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
   }, { width: 1280, height: 900 });
 
@@ -180,14 +180,63 @@ try {
     });
   }
 
-  await run("all three exercises reflow at 320 pixels and up to 200% text size", async page => {
+  await run("second reading lesson checks event order in the original text", async page => {
+    await page.goto(preview + route);
+    await page.getByRole("link", { name: /故事的先後順序/ }).click();
+    await heading(page, "修好的借書盒").waitFor();
+    await answer(page, "把書移到桌上。");
+    await button(page, "下一步").click();
+    await answer(page, "加固盒底 → 移書到桌上 → 把書放回盒裡");
+    await page.getByText(/再試一次。先找上午/).waitFor();
+    await answer(page, "移書到桌上 → 加固盒底 → 把書放回盒裡");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 1／2 步。").waitFor();
+  });
+
+  await run("second English lesson plays its own instructions and checks the sequence", async page => {
+    await listeningVoices(page, "controlled");
+    await openExercise(page, "listening&lesson=sequence", "先做什麼，再做什麼");
+    await button(page, "播放英語指令").click();
+    await page.getByText("正在播放。", { exact: true }).waitFor();
+    await page.evaluate(() => window.labFinishSpeech());
+    assert.deepEqual(await page.evaluate(() => window.labSpoken), [
+      ["First, open your notebook. Then, pick up your pencil.", "en-US"],
+    ]);
+    await page.getByText("播放完畢，可再播放。", { exact: true }).waitFor();
+    await answer(page, "打開筆記本");
+    await button(page, "下一步").click();
+    await answer(page, "拿起鉛筆");
+    await button(page, "看練習結果").click();
+    await page.getByText("本次使用語音完成練習。", { exact: true }).waitFor();
+    await page.getByText("首次作答正確 2／2 步。").waitFor();
+  });
+
+  await run("second science lesson aligns the temperature table with the supported conclusion", async page => {
+    await openExercise(page, "science&lesson=changes", "看懂水溫變化");
+    const table = page.getByRole("table", { name: "水溫觀察記錄（模擬資料）" });
+    await table.waitFor();
+    assert.equal(await table.getByRole("row").count(), 5);
+    await table.getByRole("row", { name: "5 53", exact: true }).waitFor();
+    await table.getByRole("row", { name: "10 47", exact: true }).waitFor();
+    await answer(page, "下降 6°C");
+    await button(page, "下一步").click();
+    await answer(page, "第 15 分鐘之後水溫一定會一直下降。");
+    await page.getByText(/留意最後一筆紀錄的時間/).waitFor();
+    await answer(page, "這四次量到的水溫一次比一次低。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 1／2 步。").waitFor();
+  });
+
+  await run("all six subject exercises reflow at 320 pixels and up to 200% text size", async page => {
     for (const [id, title] of [
       ["reading", "故事線索"], ["listening", "聽指令找位置"], ["science", "找出公平的比較"],
+      ["reading&lesson=sequence", "故事的先後順序"], ["listening&lesson=sequence", "先做什麼，再做什麼"],
+      ["science&lesson=changes", "看懂水溫變化"],
     ]) {
       await openExercise(page, id, title);
       await page.evaluate(() => document.documentElement.classList.add("font-scale-lg"));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-      await page.screenshot({ path: ".audit/screenshots/subject-lab-" + id + ".png", fullPage: true });
+      await page.screenshot({ path: ".audit/screenshots/subject-lab-" + id.replace("&lesson=", "-") + ".png", fullPage: true });
       await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     }

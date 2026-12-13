@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
+import { ARITHMETIC_UNIT } from "./arithmeticContent";
+import { ArithmeticAnswer, ArithmeticBoard } from "./ArithmeticControls";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./ComparisonControls";
 import { ReadingAnswer, ReadingChoices, ReadingPrompt } from "./ReadingControls";
@@ -10,11 +12,10 @@ import {
   applyUnitAction, MAX_DRAFT_LENGTH, normalizeDigits, startUnit, summarize,
   type UnitAction, type UnitDefinition, type UnitSave,
 } from "./numeralSession";
-import { COMPARISON_STORAGE, persistUnit, readUnit, READING_STORAGE, WRITING_STORAGE, type LoadedUnit } from "./numeralStorage";
+import { MATH_STORAGE, persistUnit, readUnit, type LoadedUnit } from "./numeralStorage";
 
 const exercises = {
   writing: {
-    scope: WRITING_STORAGE,
     practiceLabel: "位值盤練習",
     intro: "把中文數名寫成數字。先用位值盤練習兩題，再試兩題生活情境。",
     invalid: "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。",
@@ -22,7 +23,6 @@ const exercises = {
     download: "zhiguang-numeral-preview.json",
   },
   comparison: {
-    scope: COMPARISON_STORAGE,
     practiceLabel: "位值比較練習",
     intro: "先用位值表比較三組大數，再自己判斷兩組生活情境的數量。",
     invalid: "請先選一個大小關係。",
@@ -30,14 +30,22 @@ const exercises = {
     download: "zhiguang-comparison-preview.json",
   },
   reading: {
-    scope: READING_STORAGE,
     practiceLabel: "位值讀數練習",
     intro: "先用位值表讀出兩個大數，再從兩張生活情境報表找出正確的中文數名。",
     invalid: "請先選一個中文數名。",
     retry: "再試一次。分開看萬級和個級，也注意 0 所在的位置。",
     download: "zhiguang-reading-preview.json",
   },
-};
+  arithmetic: {
+    practiceLabel: "位值加減練習",
+    intro: "先用位值表練習進位、借位和結果為零，再用三個新情境算出合計、剩餘與差。",
+    invalid: "請填入 1 到 8 個數字。去掉逗號、空格和開頭多餘的 0。",
+    retry: "再試一次。先確認是相加還是相減，再檢查個級有沒有進位或借位。",
+    download: "zhiguang-arithmetic-preview.json",
+  },
+} satisfies Record<MathPreviewMode, {
+  practiceLabel: string; intro: string; invalid: string; retry: string; download: string;
+}>;
 
 const primary = "rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#152b47] disabled:opacity-60";
 const secondary = "rounded-xl border border-[#d4c5a2] bg-white px-4 py-2 font-bold text-[#1e3a5f] hover:bg-[#f4f8fd] disabled:opacity-60";
@@ -77,7 +85,8 @@ function explainError(error: unknown) {
 
 export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const exercise = exercises[mode];
-  const { scope, practiceLabel } = exercise;
+  const { practiceLabel } = exercise;
+  const scope = MATH_STORAGE[mode];
   const { key, backupKey } = scope;
   const unit: UnitDefinition = scope.unit;
   const [initial] = useState(() => {
@@ -239,6 +248,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const index = unit.questions.findIndex(question => question.id === save?.questionId);
   const question = unit.questions[index];
   const pair = mode === "comparison" ? COMPARISON_UNIT.questions[index]?.pair : undefined;
+  const calculation = mode === "arithmetic" ? ARITHMETIC_UNIT.questions[index] : undefined;
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
   const practiceCount = unit.questions.filter(item => item.phase === "practice").length;
@@ -315,6 +325,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                 {mode === "comparison" && (
                   <a className={secondary} href={MATH_PREVIEWS.reading.path}>挑戰讀大數</a>
                 )}
+                {mode === "reading" && (
+                  <a className={secondary} href={MATH_PREVIEWS.arithmetic.path}>挑戰大數加減</a>
+                )}
               </div>
             </div>
           ) : question && record && save ? (
@@ -336,6 +349,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                   {pair
                     ? <ComparisonAnswer pair={pair} answer={question.answer} />
                     : mode === "reading" ? <ReadingAnswer index={index} />
+                    : calculation ? <ArithmeticAnswer question={calculation} />
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -350,6 +364,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
               ) : (
                 <>
                   {mode === "writing" && question.phase === "practice" && <PlaceValueBoard draft={draft} />}
+                  {calculation && question.phase === "practice" && <ArithmeticBoard question={calculation} draft={draft} />}
                   <form className="space-y-3" noValidate onSubmit={submit}>
                     {mode === "comparison" ? <ComparisonChoices value={draft} disabled={busy} onChange={changeDraft} />
                       : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} /> : (

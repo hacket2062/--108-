@@ -87,7 +87,7 @@ try {
     }
     await page.goto(preview + route + "?subject=unknown");
     await heading(page, "學園試玩室").waitFor();
-    assert.equal(await page.getByRole("link").count(), 52);
+    assert.equal(await page.getByRole("link").count(), 57);
     await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
   }, { width: 1280, height: 900 });
 
@@ -544,7 +544,56 @@ try {
     await page.getByText("首次作答正確 3／4 步。").waitFor();
   });
 
-  await run("all thirty-four subject exercises reflow at 320 pixels and up to 200% text size", async page => {
+  await run("changing only the sample distinguishes conductors from nonconductors", async page => {
+    await openExercise(page, "science&lesson=conductor-samples", "比較哪些材料能導電");
+    const experiment = page.getByRole("region", { name: "材料導電測試" });
+    for (const [sample, lit] of [["銅片", true], ["乾木片", false], ["鋁片", true], ["塑膠片", false]]) {
+      await button(page, sample).press("Enter");
+      await experiment.getByText(lit ? "燈泡亮" : "燈泡不亮", { exact: true }).waitFor();
+      assert.equal(await button(page, sample).getAttribute("aria-pressed"), "true");
+      assert.equal(await experiment.getByRole("button", { pressed: true }).count(), 1);
+    }
+    await answer(page, "兩次燈泡都亮。");
+    await button(page, "下一步").click();
+    await answer(page, "在這次模擬的測試條件下，乾木片和塑膠片都不容易讓電流通過。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 2／2 步。").waitFor();
+  });
+
+  await run("series and parallel lamp layouts respond correctly when one lamp is removed or restored", async page => {
+    await openExercise(page, "science&lesson=lamp-layouts", "移開一盞燈會怎樣");
+    const model = page.getByRole("region", { name: "燈泡串並聯模擬" });
+    await model.getByText("甲燈亮", { exact: true }).waitFor();
+    await model.getByText("乙燈亮", { exact: true }).waitFor();
+    await button(page, "移開甲燈").click();
+    await model.getByText("甲燈不亮", { exact: true }).waitFor();
+    await model.getByText("乙燈不亮", { exact: true }).waitFor();
+    await answer(page, "乙燈也熄滅。");
+    await button(page, "下一步").click();
+    await button(page, "用並聯").click();
+    await model.getByText("甲燈不亮", { exact: true }).waitFor();
+    await model.getByText("乙燈亮", { exact: true }).waitFor();
+    await button(page, "移開甲燈").click();
+    await model.getByText("甲燈亮", { exact: true }).waitFor();
+    await model.getByText("乙燈亮", { exact: true }).waitFor();
+    await answer(page, "乙燈有另一條仍然完整的路線。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 2／2 步。").waitFor();
+  });
+
+  await run("mirror reflection asks for one controlled change and a conclusion supported by both observations", async page => {
+    await openExercise(page, "science&lesson=mirror-reflection", "找出光點改變的原因");
+    await page.getByRole("table", { name: "鏡面反射比較（模擬資料）" }).getByRole("row", { name: "乙 轉過一小角 向右移了" }).waitFor();
+    await answer(page, "白板顏色。");
+    await page.getByText(/操作者的動作/).waitFor();
+    await answer(page, "鏡面角度。");
+    await button(page, "下一步").click();
+    await answer(page, "在這次模擬中，改變鏡面角度會改變反射光的方向。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 1／2 步。").waitFor();
+  });
+
+  await run("all thirty-seven subject exercises reflow at 320 pixels and up to 200% text size", async page => {
     for (const [id, title] of [
       ["reading", "故事線索"], ["listening", "聽指令找位置"], ["science", "找出公平的比較"],
       ["reading&lesson=sequence", "故事的先後順序"], ["listening&lesson=sequence", "先做什麼，再做什麼"],
@@ -575,6 +624,9 @@ try {
       ["reading&lesson=kindness-consequences", "找出故事裡的因果線"],
       ["reading&lesson=reading-ladder-shade", "閱讀階梯・一段樹蔭的紀錄"],
       ["reading&lesson=reading-ladder-bells", "閱讀階梯・公園裡的兩種提議"],
+      ["science&lesson=conductor-samples", "比較哪些材料能導電"],
+      ["science&lesson=lamp-layouts", "移開一盞燈會怎樣"],
+      ["science&lesson=mirror-reflection", "找出光點改變的原因"],
     ]) {
       await openExercise(page, id, title);
       await page.evaluate(() => document.documentElement.classList.add("font-scale-lg"));

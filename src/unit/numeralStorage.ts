@@ -2,6 +2,7 @@ import { ANGLE_UNIT } from "./angleContent";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { CHART_UNIT } from "./chartContent";
+import { BUILD_CHART_UNIT } from "./buildChartContent";
 import { DECIMAL_UNIT } from "./decimalContent";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DISTANCE_UNIT } from "./distanceContent";
@@ -10,6 +11,7 @@ import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { ORDER_UNIT } from "./orderContent";
 import { READING_UNIT } from "./readingContent";
 import { TRIANGLE_UNIT } from "./triangleContent";
+import { TRIANGLE_ANGLES_UNIT } from "./triangleAnglesContent";
 import type { MathPreviewMode } from "./mathPreviewCatalog";
 import { isUnitSave, WRITING_UNIT, type UnitDefinition, type UnitSave } from "./numeralSession";
 
@@ -70,6 +72,16 @@ const CHART_STORAGE = {
   key: CHART_KEY, backupKey: CHART_KEY + "_last_good", unit: CHART_UNIT,
 };
 
+const TRIANGLE_ANGLES_KEY = "zhiguang_108_triangle_angles_preview_v1";
+const TRIANGLE_ANGLES_STORAGE = {
+  key: TRIANGLE_ANGLES_KEY, backupKey: TRIANGLE_ANGLES_KEY + "_last_good", unit: TRIANGLE_ANGLES_UNIT,
+};
+
+const BUILD_CHART_KEY = "zhiguang_108_build_chart_preview_v1";
+const BUILD_CHART_STORAGE = {
+  key: BUILD_CHART_KEY, backupKey: BUILD_CHART_KEY + "_last_good", unit: BUILD_CHART_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
@@ -84,6 +96,8 @@ export const MATH_STORAGE = {
   order: ORDER_STORAGE,
   fractions: FRACTION_STORAGE,
   chart: CHART_STORAGE,
+  triangleAngles: TRIANGLE_ANGLES_STORAGE,
+  buildChart: BUILD_CHART_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;

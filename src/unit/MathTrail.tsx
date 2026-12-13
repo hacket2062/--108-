@@ -6,7 +6,7 @@ import { MATH_STORAGE, readUnit } from "./numeralStorage";
 const icons = {
   writing: Hash, comparison: ArrowLeftRight, reading: WholeWord, arithmetic: Calculator,
   multiplication: X, angle: Ruler, division: Divide, distance: Route, triangle: Triangle, decimal: Calculator,
-  order: Calculator, fractions: PieChart, chart: BarChart3,
+  order: Calculator, fractions: PieChart, chart: BarChart3, triangleAngles: Triangle, buildChart: BarChart3,
 };
 
 function readProgress() {

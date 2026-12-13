@@ -6,6 +6,8 @@ import { ANGLE_UNIT } from "./angleContent";
 import { AngleBoard } from "./AngleControls";
 import { CHART_UNIT } from "./chartContent";
 import { ChartBoard } from "./ChartBoard";
+import { BUILD_CHART_UNIT } from "./buildChartContent";
+import { BuildChartFields, BuildChartSource } from "./BuildChartControls";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DECIMAL_UNIT } from "./decimalContent";
 import { DISTANCE_UNIT } from "./distanceContent";
@@ -20,6 +22,8 @@ import { ComparisonAnswer, ComparisonChoices, ComparisonPrompt } from "./Compari
 import { ReadingAnswer, ReadingChoices, ReadingPrompt } from "./ReadingControls";
 import { TRIANGLE_UNIT, triangleAnswerLabel } from "./triangleContent";
 import { TriangleBoard, TriangleChoices } from "./TriangleControls";
+import { ANGLE_TYPES, TRIANGLE_ANGLES_UNIT } from "./triangleAnglesContent";
+import { TriangleAngleChoices, TriangleAnglesBoard } from "./TriangleAnglesControls";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { ORDER_UNIT } from "./orderContent";
 import { MultiplicationAnswer, MultiplicationBoard } from "./MultiplicationControls";
@@ -128,6 +132,22 @@ const exercises = {
     retry: "再試一次。先找對項目或時間，再數刻度間距。",
     download: "zhiguang-chart-preview.json",
     note: "每題只填數字。",
+  },
+  triangleAngles: {
+    practiceLabel: "角度圖引導練習",
+    intro: "找圖上的最大角，和 90° 比一比，再幫三角形依角度分類。",
+    invalid: "請選一種三角形。",
+    retry: "再試一次。先看有沒有等於或大於 90° 的角。",
+    download: "zhiguang-triangle-angles-preview.json",
+    note: "依角度分類。",
+  },
+  buildChart: {
+    practiceLabel: "長條圖引導練習",
+    intro: "依表格調整長條高度。每按一次增減一格，留意每格代表多少。",
+    invalid: "請先調整長條高度。",
+    retry: "再試一次。把每條高度和同名項目的數量對照。",
+    download: "zhiguang-build-chart-preview.json",
+    note: "資料表保留在同一題。",
   },
 } satisfies Record<MathPreviewMode, {
   practiceLabel: string; intro: string; invalid: string; retry: string; download: string; note?: string;
@@ -344,13 +364,17 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
   const order = mode === "order" ? ORDER_UNIT.questions[index] : undefined;
   const fractions = mode === "fractions" ? FRACTION_UNIT.questions[index] : undefined;
   const chart = mode === "chart" ? CHART_UNIT.questions[index] : undefined;
+  const triangleAngles = mode === "triangleAngles" ? TRIANGLE_ANGLES_UNIT.questions[index] : undefined;
+  const buildChart = mode === "buildChart" ? BUILD_CHART_UNIT.questions[index] : undefined;
   const decimalCalculation = decimal?.calculation;
   const decimalOperands = decimalCalculation?.hundredths;
   const writtenOperands = decimalOperands
     ? [decimalOperands[0] / 100, decimalOperands[1] / 100] as const
     : calculation?.operands ?? multiplication?.factors ?? division?.operands;
   const showTriangle = triangle?.phase === "practice";
-  const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide || showTriangle || decimal?.places || fractions?.guide || chart);
+  const showAngleTriangle = triangleAngles?.phase === "practice";
+  const hasWorkspace = Boolean(writtenOperands || angle || distance?.guide || showTriangle || showAngleTriangle
+    || decimal?.places || fractions?.guide || chart || buildChart);
   const writtenOperation: WrittenOperation = decimalCalculation?.operation ?? calculation?.operation ?? (division ? "÷" : "×");
   const record = save?.records[index];
   const result = save?.phase === "summary" ? summarize(save, unit) : null;
@@ -456,10 +480,12 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                   <a className={secondary} href={MATH_PREVIEWS.distance.path}>挑戰路線里程</a>
                 )}
                 {mode === "distance" && <a className={secondary} href={MATH_PREVIEWS.triangle.path}>挑戰三角旗分類</a>}
-                {mode === "triangle" && <a className={secondary} href={MATH_PREVIEWS.decimal.path}>挑戰小數刻度</a>}
+                {mode === "triangle" && <a className={secondary} href={MATH_PREVIEWS.triangleAngles.path}>依角度分三角旗</a>}
+                {mode === "triangleAngles" && <a className={secondary} href={MATH_PREVIEWS.decimal.path}>挑戰小數刻度</a>}
                 {mode === "decimal" && <a className={secondary} href={MATH_PREVIEWS.order.path}>挑戰四則路線</a>}
                 {mode === "order" && <a className={secondary} href={MATH_PREVIEWS.fractions.path}>挑戰分數合成</a>}
                 {mode === "fractions" && <a className={secondary} href={MATH_PREVIEWS.chart.path}>挑戰統計觀測</a>}
+                {mode === "chart" && <a className={secondary} href={MATH_PREVIEWS.buildChart.path}>自己製作長條圖</a>}
               </div>
             </div>
           ) : question && record && save ? (
@@ -503,6 +529,8 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     : decimal ? <p className="font-bold">正確答案 <span className="font-math">{decimal.answer}{decimalCalculation && " 公尺"}</span></p>
                     : fractions ? <FractionResult value={fractions.answer} />
                     : chart ? <p className="font-bold">正確答案 <span className="font-math">{chart.answer} {chart.chart.unit}</span></p>
+                    : triangleAngles ? <p className="font-bold">{ANGLE_TYPES[triangleAngles.answer]}</p>
+                    : buildChart ? <ChartBoard key={question.id} chart={{ ...buildChart.chart, title: "完成的長條圖" }} upperBound={buildChart.upperBound} />
                     : <p className="font-bold">正確數字 <span className="whitespace-nowrap font-math">{question.answer}</span></p>}
                   <p>{question.explanation}</p>
                   <button className={primary} disabled={busy} onClick={() => perform(
@@ -521,8 +549,10 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                     {angle && <AngleBoard key={question.id} question={angle} />}
                     {distance?.guide && <DistanceBoard key={question.id} guide={distance.guide} />}
                     {showTriangle && <TriangleBoard sides={triangle.sides} />}
+                    {showAngleTriangle && <TriangleAnglesBoard angles={triangleAngles.angles} />}
                     {fractions?.guide && <FractionGuide {...fractions.guide} />}
                     {chart && <ChartBoard key={question.id} chart={chart.chart} />}
+                    {buildChart && <BuildChartSource chart={buildChart.chart} />}
                     {decimal?.places && (
                       <section aria-label="小數位值表" className="rounded-xl border border-[#b9c8d7] bg-[#f6f9fd] p-3">
                         <p className="mb-2 font-bold">小數位值表</p>
@@ -562,6 +592,9 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
                         : mode === "reading" ? <ReadingChoices index={index} value={draft} disabled={busy} onChange={changeDraft} />
                          : division ? <DivisionFields draft={draft} disabled={busy} onChange={changeDraft} />
                          : triangle ? <TriangleChoices value={draft} disabled={busy} onChange={changeDraft} />
+                         : triangleAngles ? <TriangleAngleChoices value={draft} disabled={busy} onChange={changeDraft} />
+                         : buildChart ? <BuildChartFields key={question.id} chart={buildChart.chart} upperBound={buildChart.upperBound}
+                             draft={draft} disabled={busy} onChange={changeDraft} />
                          : fractions ? <FractionEntry mixed={fractions.format === "mixed"} value={draft} disabled={busy} onChange={changeDraft} /> : (
                         <>
                           <label htmlFor="numeral-answer" className="block font-bold">你的答案</label>

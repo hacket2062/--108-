@@ -10,6 +10,8 @@ import { TRIANGLE_UNIT } from "./triangleContent";
 import { ORDER_UNIT } from "./orderContent";
 import { FRACTION_UNIT } from "./fractionUnitContent";
 import { CHART_UNIT } from "./chartContent";
+import { BUILD_CHART_UNIT } from "./buildChartContent";
+import { TRIANGLE_ANGLES_UNIT } from "./triangleAnglesContent";
 import { grade4UpperPreviewCoverage, CANDIDATE_PREVIEWS } from "./previewCoverageData";
 import { getPlayableOfficialUnits } from "../config/curriculum";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
@@ -435,13 +437,15 @@ test("preview coverage links only real grade-four upper drafts and never opens o
   assert.deepEqual(linked.map(unit => unit.id).sort(), Object.keys(CANDIDATE_PREVIEWS).sort());
   assert.equal(linked.length, 35);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u05")?.previews.map(item => item.path), ["/distance-preview"]);
-  assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.map(item => item.path), ["/triangle-preview"]);
+  assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.map(item => item.path),
+    ["/triangle-preview", "/triangle-angles-preview"]);
   assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-chinese-r1")?.previews[0].path,
     "/unit-lab?subject=reading&lesson=reading-ladder-shade");
   for (const subject of ["math", "english", "science", "chinese"]) {
     assert.ok(units.filter(unit => unit.id.includes("-" + subject + "-")).every(unit => unit.previews.length > 0));
   }
-  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u03")?.previews.length, 2);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u03")?.previews.length, 3);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u04")?.previews.length, 3);
   assert.equal(getPlayableOfficialUnits(1).length, 0);
 });
 
@@ -527,4 +531,38 @@ test("fraction preview accepts equivalent forms within the specified notation an
   }
   assert.equal(summarize(save, unit).independent, 2);
   assert.notEqual(MATH_STORAGE.fractions.key, "zhiguang_108_khs_r1_save_v1");
+});
+
+test("triangle-angle classification respects the actual angles and does not reuse side-classification progress", () => {
+  const unit = TRIANGLE_ANGLES_UNIT;
+  for (const question of unit.questions) {
+    assert.ok(question.angles.every(angle => angle > 0));
+    assert.equal(question.angles.reduce((sum, angle) => sum + angle, 0), 180);
+    const widest = Math.max(...question.angles);
+    assert.equal(question.answer, widest === 90 ? "right" : widest < 90 ? "acute" : "obtuse");
+    assert.equal(unit.parseAnswer(question.answer), question.answer);
+  }
+  assert.equal(unit.parseAnswer("pair"), null);
+  assert.notEqual(MATH_STORAGE.triangleAngles.key, MATH_STORAGE.triangle.key);
+});
+
+test("chart construction preserves the selected scale, handles data equal to zero and validates the saved bars", () => {
+  const unit = BUILD_CHART_UNIT;
+  for (const [index, question] of unit.questions.entries()) {
+    assert.equal(question.answer, question.chart.rows.map(row => row.value).join(":"));
+    assert.equal(unit.parseAnswer(question.answer, index), question.answer);
+  }
+  for (const draft of ["3:6:2", "10:6:2", "4:6", "4:6:2:0", "4:b:2", "4:6:-2"]) {
+    assert.equal(unit.parseAnswer(draft, 0), null, draft);
+  }
+  assert.equal(unit.parseAnswer("15:0:10", 1), "15:0:10");
+  let save = startUnit(null, "buildChart", unit);
+  for (const question of unit.questions) {
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(summarize(save, unit).independent, 2);
 });

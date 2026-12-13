@@ -42,7 +42,7 @@ const candidates = coverage.flatMap(group => group.units);
 async function checkMenu() {
   await page.goto(preview + "/unit-lab");
   await heading("學園試玩室").waitFor();
-  await page.getByText("四上四科 · 47 組練習", { exact: true }).waitFor();
+  await page.getByText("四上四科 · 52 組練習", { exact: true }).waitFor();
   for (const { path, title } of previews) {
     const link = page.locator(`a[href="${path}"]`).filter({ has: heading(title) });
     assert.equal(await link.count(), 1, path);
@@ -66,8 +66,9 @@ async function checkMenu() {
   }
 }
 
-async function answerMath(mode, value) {
-  if (["comparison", "reading", "triangle"].includes(mode)) {
+async function answerMath(mode, question) {
+  const value = question.answer;
+  if (["comparison", "reading", "triangle", "triangleAngles"].includes(mode)) {
     await page.locator(`input[type=radio][value="${value}"]`).check();
   } else if (mode === "division") {
     const [quotient, remainder] = value.split(":");
@@ -78,6 +79,14 @@ async function answerMath(mode, value) {
     if (whole) await fill("整數部分", whole);
     await fill("分子", top);
     await fill("分母", bottom);
+  } else if (mode === "buildChart") {
+    const { rows, interval } = question.chart;
+    const targets = value.split(":").map(Number);
+    for (const [index, row] of rows.entries()) {
+      for (let height = 0; height < targets[index]; height += interval) {
+        await button("增加" + row.label).tap();
+      }
+    }
   } else {
     await fill("你的答案", value);
   }
@@ -90,7 +99,7 @@ async function finishMath(mode) {
   for (const [index, question] of unit.questions.entries()) {
     assert.equal(unit.parseAnswer(question.answer, index), question.answer, question.id);
     await heading(question.prompt).waitFor();
-    await answerMath(mode, question.answer);
+    await answerMath(mode, question);
     await page.getByText(question.explanation, { exact: true }).waitFor();
     await button("看完解析，繼續").click();
   }
@@ -121,7 +130,7 @@ async function finishSubject(exercise) {
 }
 
 try {
-  assert.equal(new Set(previews.map(item => item.path)).size, 47);
+  assert.equal(new Set(previews.map(item => item.path)).size, 52);
   assert.equal(getPlayableOfficialUnits(1).length, 0);
   assert.equal(getPlayableOfficialUnits(2).length, 0);
   await checkMenu();

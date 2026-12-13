@@ -87,7 +87,7 @@ try {
     }
     await page.goto(preview + route + "?subject=unknown");
     await heading(page, "學園試玩室").waitFor();
-    assert.equal(await page.getByRole("link").count(), 11);
+    assert.equal(await page.getByRole("link").count(), 15);
     await page.screenshot({ path: ".audit/screenshots/subject-lab-menu.png" });
   }, { width: 1280, height: 900 });
 
@@ -135,7 +135,9 @@ try {
     await page.getByText(/相差 2 公分/).waitFor();
     await button(page, "看練習結果").click();
     await page.getByText("首次作答正確 0／2 步。").waitFor();
-    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
+    assert.deepEqual(await page.evaluate(() => Object.entries(localStorage)), [
+      ["zhiguang_108_lab_completion_v1:science:intro", "complete"],
+    ]);
   });
 
   await run("listening waits for the full clip and uses only an English local voice", async page => {
@@ -227,11 +229,82 @@ try {
     await page.getByText("首次作答正確 1／2 步。").waitFor();
   });
 
-  await run("all six subject exercises reflow at 320 pixels and up to 200% text size", async page => {
+  await run("context reading saves completion only after review and updates an open menu across tabs", async page => {
+    await page.goto(preview + route);
+    const chinese = page.getByRole("region", { name: "國語" });
+    const card = chinese.getByRole("link", { name: /從上下文找詞義/ });
+    await card.waitFor();
+    await chinese.getByText("本機已完成 0／3 組").waitFor();
+    const lesson = await page.context().newPage();
+    await openExercise(lesson, "reading&lesson=context", "從上下文找詞義");
+    await heading(lesson, "步道上的蹤跡").waitFor();
+    await answer(lesson, "雨後積在路邊的水");
+    await lesson.getByText(/再試一次。讀「這些蹤跡」/).waitFor();
+    await answer(lesson, "走過後留下的痕跡");
+    await button(lesson, "下一步").click();
+    await answer(lesson, "清早，小玲在校園入口看見濕泥裡有一串腳印。");
+    const key = "zhiguang_108_lab_completion_v1:reading:context";
+    assert.equal(await lesson.evaluate(key => localStorage.getItem(key), key), null);
+    await button(lesson, "看練習結果").click();
+    await lesson.getByText("首次作答正確 1／2 步。").waitFor();
+    await chinese.getByText("本機已完成 1／3 組").waitFor();
+    await card.getByText("已完成", { exact: true }).waitFor();
+    await page.reload();
+    await card.getByText("已完成", { exact: true }).waitFor();
+    assert.deepEqual(await lesson.evaluate(() => Object.entries(localStorage)), [[key, "complete"]]);
+  });
+
+  await run("daily routine listening uses its own transcript and records completion", async page => {
+    await listeningVoices(page, "without-local");
+    await openExercise(page, "listening&lesson=daily-routine", "聽作息找時間");
+    await button(page, "播放英語指令").click();
+    await page.getByText(/這台裝置目前無法播放本機英語語音/).waitFor();
+    await button(page, "看逐字稿").click();
+    await page.getByText("I get up at seven. I go to school at eight.", { exact: true }).waitFor();
+    await answer(page, "七點");
+    await button(page, "下一步").click();
+    await answer(page, "去上學");
+    await button(page, "看練習結果").click();
+    await page.getByText("本次使用了逐字稿。", { exact: true }).waitFor();
+    await page.getByRole("link", { name: "回試玩室" }).click();
+    const english = page.getByRole("region", { name: "英語" });
+    await english.getByRole("link", { name: /聽作息找時間/ }).getByText("已完成", { exact: true }).waitFor();
+  });
+
+  await run("surface-cover observations compare the changed condition and the correct difference", async page => {
+    await openExercise(page, "science&lesson=surface-cover", "雨水帶走多少土");
+    const table = page.getByRole("table", { name: "地表模型觀察記錄（模擬資料）" });
+    await table.getByRole("row", { name: "甲 18", exact: true }).waitFor();
+    await table.getByRole("row", { name: "乙 6", exact: true }).waitFor();
+    await answer(page, "土面有沒有覆蓋");
+    await button(page, "下一步").click();
+    await answer(page, "所有沒有覆蓋的地面都一定流失 18 公克的土。");
+    await page.getByText(/先確認|用 18 和 6 求差/).waitFor();
+    await answer(page, "有覆蓋的乙組比甲組少收集到 12 公克的土。");
+    await button(page, "看練習結果").click();
+    await page.getByText("首次作答正確 1／2 步。").waitFor();
+  });
+
+  await run("a malformed completion record stays intact and the lesson still completes", async page => {
+    await openExercise(page, "reading&lesson=context", "從上下文找詞義");
+    const key = "zhiguang_108_lab_completion_v1:reading:context";
+    await page.evaluate(key => localStorage.setItem(key, "unknown-version"), key);
+    await answer(page, "走過後留下的痕跡");
+    await button(page, "下一步").click();
+    await answer(page, "清早，小玲在校園入口看見濕泥裡有一串腳印。");
+    await button(page, "看練習結果").click();
+    await page.getByText("練習已完成，瀏覽器未能記下這次完成紀錄。").waitFor();
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), key), "unknown-version");
+    await page.getByRole("link", { name: "回試玩室" }).click();
+    await page.getByRole("link", { name: /從上下文找詞義/ }).getByText("完成紀錄待檢查").waitFor();
+  });
+
+  await run("all nine subject exercises reflow at 320 pixels and up to 200% text size", async page => {
     for (const [id, title] of [
       ["reading", "故事線索"], ["listening", "聽指令找位置"], ["science", "找出公平的比較"],
       ["reading&lesson=sequence", "故事的先後順序"], ["listening&lesson=sequence", "先做什麼，再做什麼"],
-      ["science&lesson=changes", "看懂水溫變化"],
+      ["science&lesson=changes", "看懂水溫變化"], ["reading&lesson=context", "從上下文找詞義"],
+      ["listening&lesson=daily-routine", "聽作息找時間"], ["science&lesson=surface-cover", "雨水帶走多少土"],
     ]) {
       await openExercise(page, id, title);
       await page.evaluate(() => document.documentElement.classList.add("font-scale-lg"));

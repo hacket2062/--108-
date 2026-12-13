@@ -1,5 +1,6 @@
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
+import { MULTIPLICATION_UNIT } from "./multiplicationContent";
 import { READING_UNIT } from "./readingContent";
 import type { MathPreviewMode } from "./mathPreviewCatalog";
 import { isUnitSave, WRITING_UNIT, type UnitDefinition, type UnitSave } from "./numeralSession";
@@ -16,11 +17,17 @@ export const READING_STORAGE = { key: READING_KEY, backupKey: READING_KEY + "_la
 const ARITHMETIC_KEY = "zhiguang_108_calc_preview_v1";
 export const ARITHMETIC_STORAGE = { key: ARITHMETIC_KEY, backupKey: ARITHMETIC_KEY + "_last_good", unit: ARITHMETIC_UNIT };
 
+const MULTIPLICATION_KEY = "zhiguang_108_multiply_preview_v1";
+export const MULTIPLICATION_STORAGE = {
+  key: MULTIPLICATION_KEY, backupKey: MULTIPLICATION_KEY + "_last_good", unit: MULTIPLICATION_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
   reading: READING_STORAGE,
   arithmetic: ARITHMETIC_STORAGE,
+  multiplication: MULTIPLICATION_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;

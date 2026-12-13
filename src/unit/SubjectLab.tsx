@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, FlaskConical, Headphones } from "lucide-react";
 import { MathTrail } from "./MathTrail";
-import { nextLessons, selectSubjectLesson, subjects, type ObservationTableData, type SubjectExercise, type SubjectId } from "./subjectLabContent";
+import { getSubjectLessons, selectSubjectLesson, subjects, type ObservationTableData, type SubjectLesson, type SubjectId } from "./subjectLabContent";
+import { readSubjectCompletion, recordSubjectCompletion, subjectCompletionKey, SUBJECT_COMPLETION_PREFIX } from "./subjectCompletion";
 
 const icons = { reading: BookOpen, listening: Headphones, science: FlaskConical };
+const subjectIds = Object.keys(subjects) as SubjectId[];
 const primary = "min-h-12 rounded-xl bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#294d79]";
 const secondary = "inline-flex min-h-12 items-center rounded-xl border border-[#9fb3c7] bg-white px-4 py-2 font-semibold text-[#1e3a5f] hover:bg-[#eef5fc]";
 const card = "rounded-2xl border border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6";
@@ -117,8 +119,9 @@ function SpeechPrompt({ sentence, onTranscript, onHeard }: {
   );
 }
 
-function Exercise({ exercise }: { exercise: SubjectExercise }) {
+function Exercise({ exercise, subject }: { exercise: SubjectLesson; subject: SubjectId }) {
   const { media } = exercise;
+  const completionKey = subjectCompletionKey(subject, exercise.id);
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "retry" | null>(null);
@@ -128,6 +131,7 @@ function Exercise({ exercise }: { exercise: SubjectExercise }) {
   const [heard, setHeard] = useState(false);
   const [message, setMessage] = useState("");
   const [run, setRun] = useState(0);
+  const [completionSaved, setCompletionSaved] = useState(false);
   const prompt = useRef<HTMLHeadingElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
   const explanation = useRef<HTMLHeadingElement>(null);
@@ -169,6 +173,15 @@ function Exercise({ exercise }: { exercise: SubjectExercise }) {
     setMessage("");
   }
 
+  function advance() {
+    const nextStep = step + 1;
+    if (nextStep === exercise.steps.length) {
+      setCompletionSaved(recordSubjectCompletion(completionKey));
+    }
+    clearStep();
+    setStep(nextStep);
+  }
+
   function restart() {
     clearStep();
     setFirstTry(0);
@@ -203,6 +216,7 @@ function Exercise({ exercise }: { exercise: SubjectExercise }) {
           <div className="space-y-3">
             <h2 ref={result} tabIndex={-1} className="text-xl font-bold">本次練習完成</h2>
             <p>首次作答正確 {firstTry}／{exercise.steps.length} 步。</p>
+            {!completionSaved && <p role="status">練習已完成，瀏覽器未能記下這次完成紀錄。</p>}
             {media.kind === "speech" && <p>{readTranscript ? "本次使用了逐字稿。" : "本次使用語音完成練習。"}</p>}
             <button type="button" className={primary} onClick={restart}>再練一次</button>
           </div>
@@ -233,7 +247,7 @@ function Exercise({ exercise }: { exercise: SubjectExercise }) {
               <div className="space-y-3 rounded-lg bg-[#e8f5ed] p-4 text-[#163c28]">
                 <h3 ref={explanation} tabIndex={-1} className="font-bold">答對了</h3>
                 <p>{task.explanation}</p>
-                <button className={primary} type="button" onClick={() => { clearStep(); setStep(step + 1); }}>
+                <button className={primary} type="button" onClick={advance}>
                   {step + 1 < exercise.steps.length ? "下一步" : "看練習結果"}
                 </button>
               </div>
@@ -245,7 +259,30 @@ function Exercise({ exercise }: { exercise: SubjectExercise }) {
   );
 }
 
+function readCompletion() {
+  return Object.fromEntries(subjectIds.flatMap(subject => getSubjectLessons(subject).map(lesson => {
+    const key = subjectCompletionKey(subject, lesson.id);
+    return [key, readSubjectCompletion(key)] as const;
+  })));
+}
+
 function LabMenu() {
+  const [completion, setCompletion] = useState(readCompletion);
+  useEffect(() => {
+    function refresh() {
+      setCompletion(readCompletion());
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === null || event.key.startsWith(SUBJECT_COMPLETION_PREFIX)) refresh();
+    }
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, []);
+
   return (
     <section className={card + " space-y-5"}>
       <div>
@@ -253,30 +290,37 @@ function LabMenu() {
         <p className="mt-2">選擇四上科目和練習。</p>
       </div>
       <MathTrail />
-      {(Object.keys(subjects) as SubjectId[]).map(id => {
+      {subjectIds.map(id => {
         const subject = subjects[id];
-        const next = nextLessons[id];
+        const lessons = getSubjectLessons(id);
+        const finished = lessons.filter(lesson => completion[subjectCompletionKey(id, lesson.id)] === "complete").length;
         const href = "/unit-lab?subject=" + id;
         const Icon = icons[id];
         return (
           <section key={id} aria-labelledby={"subject-" + id} className="space-y-3">
-            <h2 id={"subject-" + id} className="flex items-center gap-2 text-xl font-black">
-              <Icon aria-hidden="true" className="size-5 shrink-0 text-[#1e3a5f]" />
-              {subject.label}
-            </h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <h2 id={"subject-" + id} className="flex items-center gap-2 text-xl font-black">
+                <Icon aria-hidden="true" className="size-5 shrink-0 text-[#1e3a5f]" />
+                {subject.label}
+              </h2>
+              <p className="text-sm font-semibold text-[#37526d]" role="status">本機已完成 {finished}／{lessons.length} 組</p>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                { exercise: subject, path: href },
-                { exercise: next, path: href + "&lesson=" + next.id },
-              ].map(({ exercise, path }) => (
-                <a key={path} href={path} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-bold">{exercise.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-[#37526d]">{exercise.instruction}</p>
-                  </div>
-                  <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
-                </a>
-              ))}
+              {lessons.map(exercise => {
+                const path = exercise.id ? href + "&lesson=" + exercise.id : href;
+                const status = completion[subjectCompletionKey(id, exercise.id)];
+                return (
+                  <a key={path} href={path} className="flex items-start gap-3 rounded-xl border border-[#9fb3c7] bg-white p-4 hover:bg-[#eef5fc]">
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="text-lg font-bold">{exercise.title}</h3>
+                      <p className="text-sm leading-relaxed text-[#37526d]">{exercise.instruction}</p>
+                      {status === "complete" && <p className="text-sm font-bold text-[#225f41]">已完成</p>}
+                      {status === "unavailable" && <p className="text-sm font-semibold text-[#65512c]">完成紀錄待檢查</p>}
+                    </div>
+                    <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0" />
+                  </a>
+                );
+              })}
             </div>
           </section>
         );
@@ -299,7 +343,7 @@ export default function SubjectLab() {
           </a>
           <p className="text-sm font-semibold text-[#65512c]">內部預覽 · 教材待審</p>
         </header>
-        {id ? <Exercise exercise={selectSubjectLesson(id, params.get("lesson"))} /> : <LabMenu />}
+        {id ? <Exercise exercise={selectSubjectLesson(id, params.get("lesson"))} subject={id} /> : <LabMenu />}
       </div>
     </main>
   );

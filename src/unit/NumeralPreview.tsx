@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BookOpen, ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
+import { ChevronLeft, Lightbulb, Volume2, VolumeX } from "lucide-react";
+import { AcademyPortrait } from "../art/AcademyArt";
 import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DivisionAnswer, DivisionFields } from "./DivisionControls";
@@ -306,7 +307,7 @@ export default function NumeralPreview({ mode }: { mode: MathPreviewMode }) {
         </header>
         <section className="calculation-card flex flex-col gap-5 rounded-2xl border-2 border-[#d4c5a2] bg-[#fffdf7] p-4 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
-            <BookOpen aria-hidden="true" className="mt-1 shrink-0 text-[#1e3a5f]" />
+            <AcademyPortrait actor="math" className="lesson-mascot size-12" />
             <div className="calculation-title-copy min-w-0">
               <h1 className="text-2xl font-black leading-tight">{MATH_PREVIEWS[mode].title}</h1>
               <p className="mt-1 text-sm text-[#65512c]">內部預覽 · 教材待審</p>

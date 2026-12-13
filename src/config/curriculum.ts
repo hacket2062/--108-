@@ -38,6 +38,19 @@ export type ReleaseRequirementId =
   | "original_content_review"
   | "interaction_and_save_tests";
 
+export const REQUIRED_RELEASE_CHECKS: readonly ReleaseRequirementId[] = [
+  "school_book_match",
+  "independent_subject_review",
+  "original_content_review",
+  "interaction_and_save_tests",
+];
+
+/** 由實際審核補登；缺少紀錄或證據一律不視為完成。 */
+export type UnitReleaseChecks = Partial<Record<ReleaseRequirementId, {
+  passed: boolean;
+  evidence: string;
+}>>;
+
 export const MISSING_FIELD_LABEL = "待補" as const;
 
 export interface CurriculumBaseline {
@@ -85,6 +98,7 @@ export interface CurriculumUnit {
   curriculumCodes: string[];
   learningObjectives: string[];
   questions: unknown[];
+  releaseChecks?: UnitReleaseChecks;
 }
 
 export interface CurriculumBook {
@@ -481,6 +495,129 @@ export function getUnitKindLabel(kind: UnitKind): string {
   return UNIT_KIND_LABELS[kind];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function hasText(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+function hasTextList(value: unknown, nonEmpty = false): value is string[] {
+  return Array.isArray(value) && (!nonEmpty || value.length > 0) && value.every(hasText);
+}
+function hasQuestionContent(value: unknown): boolean {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  const ids = new Set<string>();
+  return value.every(q => {
+    if (!isRecord(q) || !hasText(q.id) || ids.has(q.id) ||
+      !hasText(q.prompt) || !hasText(q.explanation) || q.answer == null) return false;
+    ids.add(q.id);
+    // 此處僅驗證內容齊備；學科答案與各題型判分仍須獨立審核。
+    return (typeof q.answer === "string" && hasText(q.answer)) ||
+      (typeof q.answer === "number" && Number.isFinite(q.answer)) ||
+      typeof q.answer === "boolean" ||
+      (isRecord(q.answer) && Object.keys(q.answer).length > 0) ||
+      (Array.isArray(q.answer) && q.answer.length > 0);
+  });
+}
+
+/** 驗證隨專案匯入的固定 8 冊／70 筆索引；不以 TypeScript 斷言取代資料檢核。 */
+function inspectCurriculumIndex(value: unknown): string[] {
+  const errors: string[] = [];
+  if (!isRecord(value)) return ["教材索引必須為物件"];
+  if (value.schemaVersion !== 1) errors.push("不支援的教材索引 schemaVersion");
+  if (!isRecord(value.baseline) || !Number.isInteger(value.baseline.academicYear) ||
+    typeof value.baseline.schoolSelectionConfirmed !== "boolean" ||
+    !(value.baseline.school === null || hasText(value.baseline.school)) ||
+    !hasText(value.baseline.gregorianSpan) || !hasText(value.baseline.status) ||
+    !hasText(value.baseline.allSubjectsPublisherPreference) ||
+    !hasText(value.baseline.englishSeriesCandidate) || !isRecord(value.baseline.englishVolumes) ||
+    !Number.isInteger(value.baseline.englishVolumes.semester1) ||
+    !Number.isInteger(value.baseline.englishVolumes.semester2)) {
+    errors.push("baseline 學年度、候選系列或選書狀態格式不正確");
+  }
+  const policy = value.releasePolicy;
+  const policyRequires = isRecord(policy) ? policy.requires : undefined;
+  if (!isRecord(policy) || policy.defaultEnabled !== false ||
+    policy.doNotGenerateUnverifiedCurriculumCodes !== true ||
+    !hasTextList(policyRequires) || policyRequires.length !== REQUIRED_RELEASE_CHECKS.length ||
+    new Set(policyRequires).size !== REQUIRED_RELEASE_CHECKS.length ||
+    !REQUIRED_RELEASE_CHECKS.every(r => policyRequires.includes(r))) {
+    errors.push("releasePolicy 必須保留四項不同的開放門檻且預設不開放");
+  }
+  const sourceIds = new Set<string>();
+  if (!Array.isArray(value.sources) || value.sources.length === 0) {
+    errors.push("缺少公開來源清單");
+  } else for (const source of value.sources) {
+    if (!isRecord(source) || !hasText(source.id) || !hasText(source.title) ||
+      !hasText(source.scope) || !hasText(source.url) ||
+      !["publisher", "school_plan", "teacher_resource", "education_authority"].includes(String(source.kind))) {
+      errors.push("公開來源欄位不完整"); continue;
+    }
+    try { if (new URL(source.url).protocol !== "https:") errors.push(`來源 ${source.id} 必須為 HTTPS 網址`); }
+    catch { errors.push(`來源 ${source.id} 網址無效`); }
+    if (sourceIds.has(source.id)) errors.push(`重複的來源 ID：${source.id}`);
+    sourceIds.add(source.id);
+  }
+  const validSources = (ids: unknown) => hasTextList(ids, true) && ids.every(id => sourceIds.has(id));
+  const knownEvidence = (status: unknown) => typeof status === "string" &&
+    Object.hasOwn(EVIDENCE_STATUS_LABELS, status);
+  if (!Array.isArray(value.books)) return [...errors, "books 必須為冊別陣列"];
+  if (value.books.length !== 8) errors.push("本索引必須保留四科上下學期共 8 冊");
+  const slots = new Set<string>(), bookIds = new Set<string>(), unitIds = new Set<string>();
+  let unitCount = 0;
+  for (const book of value.books) {
+    if (!isRecord(book)) { errors.push("冊別必須為物件"); continue; }
+    const label = String(book.id ?? "未知冊別");
+    if (!hasText(book.id) || !hasText(book.publisher) || book.grade !== 4 ||
+      !Number.isInteger(book.academicYear) ||
+      (isRecord(value.baseline) && book.academicYear !== value.baseline.academicYear) ||
+      !hasText(book.volume) || !(book.series === null || hasText(book.series)) ||
+      ![1, 2].includes(Number(book.semester)) || typeof book.semester !== "number" ||
+      !["chinese", "math", "english", "science"].includes(String(book.subject)) ||
+      typeof book.schoolBookConfirmed !== "boolean" || typeof book.fullTocConfirmed !== "boolean" ||
+      !knownEvidence(book.evidenceStatus) || !validSources(book.sourceIds) ||
+      !hasTextList(book.supplementsPending)) errors.push(`冊別 ${label} 的欄位、來源或型別不正確`);
+    if (bookIds.has(label)) errors.push(`重複的冊別 ID：${label}`);
+    bookIds.add(label);
+    const slot = `${book.semester}:${book.subject}`;
+    if (slots.has(slot)) errors.push(`重複的學期與科目組合：${slot}`);
+    slots.add(slot);
+    if (!Array.isArray(book.units)) { errors.push(`冊別 ${label} 缺少單元陣列`); continue; }
+    const numbered = new Set<string>();
+    for (const [offset, unit] of book.units.entries()) {
+      unitCount++;
+      if (!isRecord(unit)) { errors.push(`冊別 ${label} 有無效單元`); continue; }
+      const id = String(unit.id ?? "未知單元");
+      if (!hasText(unit.id) || !hasText(unit.title) || unit.displayOrder !== offset + 1 ||
+        !["lesson", "reading", "unit", "warmup", "review"].includes(String(unit.kind)) ||
+        !(unit.number === null || (Number.isInteger(unit.number) && Number(unit.number) > 0)) ||
+        !(unit.group === null || hasText(unit.group)) ||
+        !(unit.scopeSummary === null || hasText(unit.scopeSummary)) ||
+        !(unit.pageRange === null || hasText(unit.pageRange)) ||
+        !knownEvidence(unit.evidenceStatus) || !validSources(unit.sourceIds) ||
+        typeof unit.alignmentApproved !== "boolean" || typeof unit.releaseEnabled !== "boolean" ||
+        !["not_started", "draft", "in_review", "approved"].includes(String(unit.contentReviewStatus)) ||
+        !hasTextList(unit.curriculumCodes) || !hasTextList(unit.learningObjectives) ||
+        !Array.isArray(unit.questions)) errors.push(`單元 ${id} 的欄位、來源或型別不正確`);
+      if (unitIds.has(id)) errors.push(`重複的單元 ID：${id}`);
+      unitIds.add(id);
+      const key = `${unit.kind}:${unit.number}`;
+      if (numbered.has(key)) errors.push(`冊別 ${label} 重複類型與編號：${key}`);
+      numbered.add(key);
+      if (unit.releaseChecks !== undefined) {
+        if (!isRecord(unit.releaseChecks)) errors.push(`單元 ${id} releaseChecks 格式不正確`);
+        else for (const [req, check] of Object.entries(unit.releaseChecks)) {
+          if (!REQUIRED_RELEASE_CHECKS.includes(req as ReleaseRequirementId) || !isRecord(check) ||
+            typeof check.passed !== "boolean" || typeof check.evidence !== "string" ||
+            (check.passed === true && !hasText(check.evidence))) errors.push(`單元 ${id} 的審核紀錄 ${req} 無效`);
+        }
+      }
+    }
+  }
+  if (unitCount !== 70) errors.push(`本索引應保留 70 筆主索引，目前為 ${unitCount} 筆`);
+  return errors;
+}
+
 /**
  * 嚴格分離三種狀態：
  * 1. 公開資料已查核（evidenceStatus）
@@ -490,18 +627,24 @@ export function getUnitKindLabel(kind: UnitKind): string {
 export function getThreeStageStatus(
   book: CurriculumBook,
   unit: CurriculumUnit,
+  index: CurriculumIndex = CURRICULUM_INDEX,
 ): ThreeStageStatus {
   const physicalConfirmed =
-    book.schoolBookConfirmed && book.fullTocConfirmed && unit.alignmentApproved;
+    index.baseline.status === "confirmed" &&
+    index.baseline.schoolSelectionConfirmed === true &&
+    book.academicYear === index.baseline.academicYear &&
+    book.schoolBookConfirmed === true && book.fullTocConfirmed === true &&
+    unit.alignmentApproved === true;
   const contentApproved = unit.contentReviewStatus === "approved";
-  const released =
-    physicalConfirmed && contentApproved && unit.releaseEnabled && unit.questions.length > 0;
+  const released = evaluateUnitReleaseGate(book, unit, index).canRelease;
+  const sourceChecked = Boolean(EVIDENCE_STATUS_LABELS[unit.evidenceStatus]) &&
+    unit.sourceIds.length > 0 && unit.sourceIds.every(id => index.sources.some(s => s.id === id));
 
   return {
     publicSource: {
-      checked: true,
+      checked: sourceChecked,
       code: unit.evidenceStatus,
-      label: EVIDENCE_STATUS_LABELS[unit.evidenceStatus],
+      label: sourceChecked ? EVIDENCE_STATUS_LABELS[unit.evidenceStatus] : "公開來源待核對",
       detail: "僅代表已查核公開來源架構，不等於實體課本核對或學校選書確認。",
     },
     physicalBook: {
@@ -525,7 +668,8 @@ export function getThreeStageStatus(
 /**
  * 正式單元開放門檻檢查：
  * 必須同時滿足：
- * - releasePolicy.requires 全數通過（課本比對、獨立學科審題、原創題目與素材審核、互動與存檔測試）
+ * - 固定四項 releaseChecks 各有通過紀錄及證據（不採用呼叫端臨時傳入的完成清單）
+ * - baseline.status 為 confirmed 且實際學年度與選書已確認
  * - book.schoolBookConfirmed === true 且 book.fullTocConfirmed === true
  * - unit.alignmentApproved === true
  * - unit.contentReviewStatus === "approved"
@@ -537,21 +681,35 @@ export function getThreeStageStatus(
 export function evaluateUnitReleaseGate(
   book: CurriculumBook,
   unit: CurriculumUnit,
-  completedRequirements: readonly ReleaseRequirementId[] = [],
-  policy: CurriculumReleasePolicy = CURRICULUM_INDEX.releasePolicy,
+  index: CurriculumIndex = CURRICULUM_INDEX,
 ): UnitReleaseEvaluation {
-  const completedSet = new Set(completedRequirements);
-
+  const structureErrors = inspectCurriculumIndex(index);
+  if (structureErrors.length) return {
+    canRelease: false,
+    checks: [{ id: "index_valid", label: "教材索引結構與開放規則有效", passed: false }],
+    blockingReasons: structureErrors,
+  };
   const checks: ReleaseGateCheck[] = [
+    {
+      id: "index_valid",
+      label: "教材索引結構、來源與固定四項開放規則有效",
+      passed: true,
+    },
+    {
+      id: "baseline_confirmed",
+      label: "實際使用學年度與選書已確認",
+      passed: index.baseline.status === "confirmed" && index.baseline.schoolSelectionConfirmed === true &&
+        book.academicYear === index.baseline.academicYear,
+    },
     {
       id: "school_book_confirmed",
       label: "學校實際選書與實體課本已確認（schoolBookConfirmed / fullTocConfirmed）",
-      passed: book.schoolBookConfirmed && book.fullTocConfirmed,
+      passed: book.schoolBookConfirmed === true && book.fullTocConfirmed === true,
     },
     {
       id: "alignment_approved",
       label: "本單元課本對照核准（alignmentApproved）",
-      passed: unit.alignmentApproved,
+      passed: unit.alignmentApproved === true,
     },
     {
       id: "content_review_approved",
@@ -559,19 +717,21 @@ export function evaluateUnitReleaseGate(
       passed: unit.contentReviewStatus === "approved",
     },
     {
-      id: "questions_non_empty",
-      label: "已建置並審核原創題目（questions > 0）",
-      passed: Array.isArray(unit.questions) && unit.questions.length > 0,
+      id: "content_present",
+      label: "已有頁碼、課綱對照、學習目標與含題幹、答案、解析的原創題目",
+      passed: hasText(unit.pageRange) && hasTextList(unit.curriculumCodes, true) &&
+        hasTextList(unit.learningObjectives, true) && hasQuestionContent(unit.questions),
     },
     {
       id: "release_enabled_flag",
       label: "明確開啟正式上架旗標（releaseEnabled = true）",
       passed: unit.releaseEnabled === true,
     },
-    ...policy.requires.map((req) => ({
+    ...REQUIRED_RELEASE_CHECKS.map((req) => ({
       id: `policy:${req}`,
       label: RELEASE_REQUIREMENT_LABELS[req],
-      passed: completedSet.has(req),
+      passed: unit.releaseChecks?.[req]?.passed === true &&
+        hasText(unit.releaseChecks?.[req]?.evidence),
     })),
   ];
 
@@ -590,9 +750,16 @@ export function evaluateUnitReleaseGate(
  * 驗證教材索引完整性與防誤開放規則。
  */
 export function validateCurriculumIndex(
-  index: CurriculumIndex = CURRICULUM_INDEX,
+  candidate: unknown = CURRICULUM_INDEX,
 ): CurriculumIndexValidationResult {
-  const errors: string[] = [];
+  const errors = inspectCurriculumIndex(candidate);
+  if (errors.length > 0) return {
+    valid: false, errors, bookCount: 0, unitCount: 0,
+    semester1BookCount: 0, semester2BookCount: 0,
+    semester1UnitCount: 0, semester2UnitCount: 0,
+    releasedUnitCount: 0, unapprovedReleaseViolations: [],
+  };
+  const index = candidate as CurriculumIndex;
   const unapprovedReleaseViolations: string[] = [];
   const sourceIdSet = new Set(index.sources.map((source) => source.id));
   const bookIdSet = new Set<string>();
@@ -666,7 +833,7 @@ export function validateCurriculumIndex(
 
       if (unit.releaseEnabled) {
         releasedUnitCount += 1;
-        const gate = evaluateUnitReleaseGate(book, unit, [], index.releasePolicy);
+        const gate = evaluateUnitReleaseGate(book, unit, index);
         if (!gate.canRelease) {
           unapprovedReleaseViolations.push(unit.id);
           errors.push(`單元 ${unit.id} 未滿足開放條件卻被標記 releaseEnabled=true`);
@@ -716,22 +883,23 @@ export function getSourceById(sourceId: string): CurriculumSource | undefined {
 
 /**
  * 正式教材開放清單（嚴格經過開放門檻檢查）：
- * 目前 70 筆索引皆未完成課本核對與獨立審核，因此一律回傳空陣列，確保不將空關卡暴露給孩子。
+ * 目前 70 筆索引皆未完成核對與審核，因此結果為空；將來僅回傳資料與四項紀錄完整的單元。
  */
 export function getPlayableOfficialUnits(
   semester?: SemesterNumber,
   subjectId?: SubjectId,
+  index: CurriculumIndex = CURRICULUM_INDEX,
 ): Array<{ book: CurriculumBook; unit: CurriculumUnit }> {
   const result: Array<{ book: CurriculumBook; unit: CurriculumUnit }> = [];
-  for (const book of CURRICULUM_INDEX.books) {
+  if (!validateCurriculumIndex(index).valid) return result;
+  for (const book of index.books) {
     if (semester && book.semester !== semester) continue;
     if (subjectId && book.subject !== subjectId) continue;
     for (const unit of book.units) {
       const gate = evaluateUnitReleaseGate(
         book,
         unit,
-        [],
-        CURRICULUM_INDEX.releasePolicy,
+        index,
       );
       if (gate.canRelease) {
         result.push({ book, unit });

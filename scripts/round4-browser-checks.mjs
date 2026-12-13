@@ -58,6 +58,7 @@ async function confirm(page) {
   await button(page, "看完解析，繼續").click();
 }
 try {
+  await mkdir(".audit/screenshots", { recursive: true });
   await run("default build and preview home omit the draft route", async page => {
     for (const url of [normal + "/", normal + route, preview + "/"]) {
       await page.goto(url);
@@ -163,6 +164,54 @@ try {
     await button(other, "重新載入").click();
     await button(other, "繼續練習").click();
     assert.equal(await answerBox(other).inputValue(), "305");
+  });
+
+  await run("first scene loads, drops out of the learning flow, and verified sound follows the toggle", async page => {
+    await page.addInitScript(() => {
+      const original = AudioContext.prototype.createOscillator;
+      window.observedTones = 0;
+      AudioContext.prototype.createOscillator = function () {
+        window.observedTones += 1;
+        return original.call(this);
+      };
+    });
+    await page.goto(preview + route);
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll('[data-testid="star-archive-scene"] img')];
+      return images.length === 2 && images.every(img => img.complete && img.naturalWidth > 0);
+    });
+    await page.screenshot({ path: ".audit/screenshots/round5-entry.png", fullPage: true });
+    const sound = button(page, "音效");
+    assert.equal(await sound.getAttribute("aria-pressed"), "false");
+    await button(page, "開始練習").click();
+    await answerBox(page).waitFor();
+    assert.equal(await page.getByTestId("star-archive-scene").count(), 0);
+    await button(page, "看提示").click();
+    await page.getByText(/先找三百零五萬/).waitFor();
+    assert.equal(await page.evaluate(() => window.observedTones), 0);
+    await sound.click();
+    assert.equal(await sound.getAttribute("aria-pressed"), "true");
+    const enabledCount = await page.evaluate(() => window.observedTones);
+    assert.ok(enabledCount > 0);
+    await submit(page, answers[0]);
+    assert.ok(await page.evaluate(() => window.observedTones) > enabledCount);
+    await sound.click();
+    assert.equal(await sound.getAttribute("aria-pressed"), "false");
+  });
+
+  await run("missing illustrations and reduced motion keep the full learning flow playable", async page => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route(/star-archive-.*\.webp$/, route => route.abort());
+    await page.goto(preview + route);
+    const scene = page.getByTestId("star-archive-scene");
+    await scene.waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="star-archive-scene"] img').length === 0);
+    await button(page, "開始練習").click();
+    for (const answer of answers) {
+      await submit(page, answer);
+      await confirm(page);
+    }
+    await page.getByRole("heading", { name: "本次練習完成" }).waitFor();
   });
 
   for (const [width, scale] of [[320, 1], [390, 1], [768, 1], [1280, 1], [320, 2], [640, 2]]) {

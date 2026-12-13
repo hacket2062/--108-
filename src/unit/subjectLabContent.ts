@@ -32,7 +32,8 @@ export type SubjectExercise = {
     | { kind: "observations"; table: ObservationTableData }
     | { kind: "circuit" }
     | { kind: "conductors" }
-    | { kind: "lamp-layouts" };
+    | { kind: "lamp-layouts" }
+    | { kind: "battery-layouts" };
 };
 
 export type SubjectLesson = SubjectExercise & { id: string | null };

@@ -26,10 +26,10 @@ export const CANDIDATE_PREVIEWS: Readonly<Record<string, readonly PreviewReferen
   "khs-115-g4-s1-math-u03": [{ math: "angle" }],
   "khs-115-g4-s1-math-u04": [{ math: "division" }],
   "khs-115-g4-s1-math-u05": [{ math: "distance" }],
-  "khs-115-g4-s1-math-u06": [{ math: "triangle" }, { math: "triangleAngles" }],
-  "khs-115-g4-s1-math-u07": [{ math: "decimal" }],
+  "khs-115-g4-s1-math-u06": [{ math: "triangle" }, { math: "triangleAngles" }, { math: "congruence" }],
+  "khs-115-g4-s1-math-u07": [{ math: "decimal" }, { math: "decimalCompare" }],
   "khs-115-g4-s1-math-u08": [{ math: "order" }],
-  "khs-115-g4-s1-math-u09": [{ math: "fractions" }],
+  "khs-115-g4-s1-math-u09": [{ math: "fractions" }, { math: "fractionCompare" }],
   "khs-115-g4-s1-math-u10": [{ math: "chart" }, { math: "buildChart" }],
   "khs-115-g4-s1-english-gr": [{ subject: "listening", lesson: "get-ready-costumes" }],
   "khs-115-g4-s1-english-u01": [{ subject: "listening", lesson: "weather-window" }],
@@ -39,7 +39,10 @@ export const CANDIDATE_PREVIEWS: Readonly<Record<string, readonly PreviewReferen
   "khs-115-g4-s1-english-u04": [{ subject: "listening", lesson: "supply-locations" }],
   "khs-115-g4-s1-english-r2": [{ subject: "listening", lesson: "review-classroom" }],
   "khs-115-g4-s1-science-u01": [{ subject: "science", lesson: "surface-cover" }],
-  "khs-115-g4-s1-science-u02": [{ subject: "science", lesson: "aquatic-plant-evidence" }],
+  "khs-115-g4-s1-science-u02": [
+    { subject: "science", lesson: "aquatic-plant-evidence" },
+    { subject: "science", lesson: "aquatic-animal-motion" },
+  ],
   "khs-115-g4-s1-science-u03": [
     { subject: "science", lesson: "sound-vibration" },
     { subject: "science", lesson: "light-path" },
@@ -49,6 +52,7 @@ export const CANDIDATE_PREVIEWS: Readonly<Record<string, readonly PreviewReferen
     { subject: "science", lesson: "complete-circuit" },
     { subject: "science", lesson: "conductor-samples" },
     { subject: "science", lesson: "lamp-layouts" },
+    { subject: "science", lesson: "battery-arrangements" },
   ],
 };
 

@@ -42,7 +42,7 @@ const candidates = coverage.flatMap(group => group.units);
 async function checkMenu() {
   await page.goto(preview + "/unit-lab");
   await heading("學園試玩室").waitFor();
-  await page.getByText("四上四科 · 52 組練習", { exact: true }).waitFor();
+  await page.getByText("四上四科 · 57 組練習", { exact: true }).waitFor();
   for (const { path, title } of previews) {
     const link = page.locator(`a[href="${path}"]`).filter({ has: heading(title) });
     assert.equal(await link.count(), 1, path);
@@ -68,7 +68,7 @@ async function checkMenu() {
 
 async function answerMath(mode, question) {
   const value = question.answer;
-  if (["comparison", "reading", "triangle", "triangleAngles"].includes(mode)) {
+  if (["comparison", "reading", "triangle", "triangleAngles", "congruence", "decimalCompare", "fractionCompare"].includes(mode)) {
     await page.locator(`input[type=radio][value="${value}"]`).check();
   } else if (mode === "division") {
     const [quotient, remainder] = value.split(":");
@@ -130,7 +130,7 @@ async function finishSubject(exercise) {
 }
 
 try {
-  assert.equal(new Set(previews.map(item => item.path)).size, 52);
+  assert.equal(new Set(previews.map(item => item.path)).size, 57);
   assert.equal(getPlayableOfficialUnits(1).length, 0);
   assert.equal(getPlayableOfficialUnits(2).length, 0);
   await checkMenu();

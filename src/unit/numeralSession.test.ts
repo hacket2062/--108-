@@ -12,6 +12,9 @@ import { FRACTION_UNIT } from "./fractionUnitContent";
 import { CHART_UNIT } from "./chartContent";
 import { BUILD_CHART_UNIT } from "./buildChartContent";
 import { TRIANGLE_ANGLES_UNIT } from "./triangleAnglesContent";
+import { CONGRUENCE_UNIT } from "./congruenceContent";
+import { DECIMAL_COMPARE_UNIT, FRACTION_COMPARE_UNIT } from "./quantityComparisonContent";
+import { fractionParts } from "./fractionUnitContent";
 import { grade4UpperPreviewCoverage, CANDIDATE_PREVIEWS } from "./previewCoverageData";
 import { getPlayableOfficialUnits } from "../config/curriculum";
 import { MULTIPLICATION_UNIT } from "./multiplicationContent";
@@ -438,14 +441,15 @@ test("preview coverage links only real grade-four upper drafts and never opens o
   assert.equal(linked.length, 35);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u05")?.previews.map(item => item.path), ["/distance-preview"]);
   assert.deepEqual(units.find(unit => unit.id === "khs-115-g4-s1-math-u06")?.previews.map(item => item.path),
-    ["/triangle-preview", "/triangle-angles-preview"]);
+    ["/triangle-preview", "/triangle-angles-preview", "/congruence-preview"]);
   assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-chinese-r1")?.previews[0].path,
     "/unit-lab?subject=reading&lesson=reading-ladder-shade");
   for (const subject of ["math", "english", "science", "chinese"]) {
     assert.ok(units.filter(unit => unit.id.includes("-" + subject + "-")).every(unit => unit.previews.length > 0));
   }
   assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u03")?.previews.length, 3);
-  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u04")?.previews.length, 3);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u02")?.previews.length, 2);
+  assert.equal(units.find(unit => unit.id === "khs-115-g4-s1-science-u04")?.previews.length, 4);
   assert.equal(getPlayableOfficialUnits(1).length, 0);
 });
 
@@ -565,4 +569,42 @@ test("chart construction preserves the selected scale, handles data equal to zer
     save = applyUnitAction(save, { type: "confirm" }, unit);
   }
   assert.equal(summarize(save, unit).independent, 2);
+});
+
+test("congruence grades only complete overlap after alignment and does not overwrite existing triangle progress", () => {
+  const unit = CONGRUENCE_UNIT;
+  assert.equal(unit.parseAnswer("equal"), null);
+  for (const question of unit.questions) {
+    assert.ok(question.pieceScale > 0);
+    assert.equal(question.answer, question.pieceScale === 1 ? "congruent" : "different");
+    assert.equal(unit.parseAnswer(question.answer), question.answer);
+  }
+  assert.notEqual(MATH_STORAGE.congruence.key, MATH_STORAGE.triangle.key);
+  assert.notEqual(MATH_STORAGE.congruence.key, MATH_STORAGE.triangleAngles.key);
+});
+
+test("decimal and fraction comparisons keep their place value or equal part and use separate validated progress", () => {
+  const relation = (left: number, right: number) => left < right ? "<" : left > right ? ">" : "=";
+  for (const question of DECIMAL_COMPARE_UNIT.questions) {
+    assert.equal(question.answer, relation(Number(question.pair[0]), Number(question.pair[1])));
+  }
+  for (const question of FRACTION_COMPARE_UNIT.questions) {
+    const [a, b] = question.pair.map(fractionParts);
+    assert.equal(a.bottom, b.bottom);
+    const aParts = Number(a.whole) * Number(a.bottom) + Number(a.top);
+    const bParts = Number(b.whole) * Number(b.bottom) + Number(b.top);
+    assert.equal(question.answer, relation(aParts, bParts));
+  }
+  for (const unit of [DECIMAL_COMPARE_UNIT, FRACTION_COMPARE_UNIT]) {
+    let save = startUnit(null, unit.unitId, unit);
+    for (const question of unit.questions) {
+      save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+      save = applyUnitAction(save, { type: "submit" }, unit);
+      assert.equal(save.phase, "review");
+      assert.ok(isUnitSave(save, unit));
+      save = applyUnitAction(save, { type: "confirm" }, unit);
+    }
+    assert.equal(summarize(save, unit).independent, 2);
+  }
+  assert.equal(isUnitSave(startUnit(null, "fraction-comparison", FRACTION_COMPARE_UNIT), DECIMAL_COMPARE_UNIT), false);
 });

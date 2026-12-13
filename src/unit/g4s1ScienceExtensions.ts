@@ -71,4 +71,55 @@ export const g4s1ScienceExtensions = [{
       explanation: "燈和白板位置固定，轉過鏡面後亮點位移，這筆資料支持反射光方向改變。",
     },
   ],
+}, {
+  id: "aquatic-animal-motion",
+  label: "自然",
+  title: "找出水中移動的線索",
+  instruction: "讀池邊的兩筆觀察。把動物的外形、活動位置與移動時的動作連起來。",
+  media: {
+    kind: "observations",
+    table: {
+      intro: "兩次觀察都在同一座池塘。小隊記錄牠們前進時，哪些部位正在動。",
+      caption: "池邊移動觀察（示意資料）",
+      columns: [{ title: "動物" }, { title: "活動位置" }, { title: "移動時的動作" }],
+      rows: [
+        { label: "鯽魚", values: ["水中", "尾部左右擺動，其他鰭也改變方向"] },
+        { label: "鴨", values: ["水面", "腳趾間的蹼張開，腳掌向後划"] },
+      ],
+    },
+  },
+  steps: [
+    {
+      prompt: "哪一筆觀察直接描述鴨如何在水面向前移動？",
+      choices: ["尾部左右擺動。", "腳趾間的蹼張開，腳掌向後划。", "那天只在同一座池塘觀察。"],
+      correctIndex: 1, hint: "從鴨所在的那一列找動作。",
+      explanation: "鴨腳掌向後划，張開的蹼接觸水面下的水，這是觀察到牠前進時的動作。",
+    },
+    {
+      prompt: "把兩筆紀錄放在一起，哪個結論得到支持？",
+      choices: ["兩種動物都只靠尾巴移動。", "所有在水裡的動物都在水面活動。", "這兩種動物以不同部位在水域移動。"],
+      correctIndex: 2, hint: "分別找鯽魚和鴨在前進時動了哪些部位。",
+      explanation: "紀錄中，鯽魚擺動尾部和鰭，鴨划動腳掌。兩筆資料顯示的水域移動方式不同。",
+    },
+  ],
+}, {
+  id: "battery-arrangements",
+  label: "自然",
+  title: "比較兩種電池排列",
+  instruction: "切換兩顆同規格電池的理想模型，觀察路線與模擬讀值。",
+  media: { kind: "battery-layouts" },
+  steps: [
+    {
+      prompt: "如果兩顆電池都在同一條路線上，這是哪一種接法？",
+      choices: ["兩顆電池串聯。", "兩顆電池並聯。", "畫面只有一顆電池。"],
+      correctIndex: 0, hint: "比較兩顆電池是在同一路線，還是分到兩條支路。",
+      explanation: "串聯圖把兩顆電池排在同一條路線。並聯圖則把它們分在兩條支路。",
+    },
+    {
+      prompt: "從串聯切到並聯，這個模型的讀值怎麼變？",
+      choices: ["從 1.5 V 變成 3.0 V。", "從 3.0 V 變成 1.5 V。", "兩個讀值都是 3.0 V。"],
+      correctIndex: 1, hint: "先記下串聯的讀值，再切換並聯。",
+      explanation: "兩顆相同的理想電池在串聯模型中讀值相加。並聯模型的讀值和一顆電池相同。",
+    },
+  ],
 }] satisfies readonly SubjectLesson[];

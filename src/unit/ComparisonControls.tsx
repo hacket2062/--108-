@@ -73,15 +73,16 @@ export function ComparisonChoices({ value, disabled, onChange }: {
   );
 }
 
-export function ComparisonAnswer({ answer, pair }: { answer: string; pair: readonly [number, number] }) {
+export function ComparisonAnswer({ answer, pair }: { answer: string; pair: readonly [number | string, number | string] }) {
   const relation = RELATIONS.find(choice => choice.value === answer);
+  const label = (number: number | string) => typeof number === "number" ? formatNumber.format(number) : number;
   return (
     <>
       <p className="font-bold">正確關係 {relation?.label}</p>
       <p className="flex flex-wrap gap-x-2 font-math font-bold" aria-hidden="true">
-        <span>{formatNumber.format(pair[0])}</span>
+        <span>{label(pair[0])}</span>
         <span>{relation?.symbol}</span>
-        <span>{formatNumber.format(pair[1])}</span>
+        <span>{label(pair[1])}</span>
       </p>
     </>
   );

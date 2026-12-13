@@ -72,3 +72,34 @@ export function LampLayoutBoard() {
     </section>
   );
 }
+
+export function BatteryLayoutBoard() {
+  const [parallel, setParallel] = useState(false);
+  const cells = parallel ? [[117, 28], [117, 70]] : [[78, 49], [151, 49]];
+  return (
+    <section aria-label="兩顆電池的模擬" className="space-y-3 rounded-xl border border-[#b9c8d7] bg-[#f6f9fd] p-3">
+      <p className="font-semibold">兩顆相同的 1.5 V 電池</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={pad} aria-pressed={!parallel} onClick={() => setParallel(false)}>看電池串聯</button>
+        <button type="button" className={pad} aria-pressed={parallel} onClick={() => setParallel(true)}>看電池並聯</button>
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 234 100" className="mx-auto block w-full max-w-80">
+        <g fill="none" stroke="#294d79" strokeWidth="3" strokeLinecap="round">
+          {parallel
+            ? <path d="M18 49H48V28H186V70H48V49 M186 49H216" />
+            : <path d="M18 49H216" />}
+        </g>
+        {cells.map(([x, y], index) => (
+          <g key={index}>
+            <rect x={x - 25} y={y - 13} width="50" height="26" rx="4" fill="#e4effb" stroke="#294d79" strokeWidth="2" />
+            <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fill="#172b44">{index === 0 ? "電池甲" : "電池乙"}</text>
+          </g>
+        ))}
+      </svg>
+      <p aria-live="polite" className="font-bold">
+        {parallel ? "兩條支路，模擬讀值 1.5 V。" : "一條路線，模擬讀值 3.0 V。"}
+      </p>
+      <p className="text-sm text-[#37526d]">讀值採兩顆規格相同的理想電池模型。</p>
+    </section>
+  );
+}

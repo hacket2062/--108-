@@ -3,6 +3,7 @@ import { ARITHMETIC_UNIT } from "./arithmeticContent";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { CHART_UNIT } from "./chartContent";
 import { BUILD_CHART_UNIT } from "./buildChartContent";
+import { CONGRUENCE_UNIT } from "./congruenceContent";
 import { DECIMAL_UNIT } from "./decimalContent";
 import { DIVISION_UNIT } from "./divisionContent";
 import { DISTANCE_UNIT } from "./distanceContent";
@@ -12,6 +13,7 @@ import { ORDER_UNIT } from "./orderContent";
 import { READING_UNIT } from "./readingContent";
 import { TRIANGLE_UNIT } from "./triangleContent";
 import { TRIANGLE_ANGLES_UNIT } from "./triangleAnglesContent";
+import { DECIMAL_COMPARE_UNIT, FRACTION_COMPARE_UNIT } from "./quantityComparisonContent";
 import type { MathPreviewMode } from "./mathPreviewCatalog";
 import { isUnitSave, WRITING_UNIT, type UnitDefinition, type UnitSave } from "./numeralSession";
 
@@ -82,6 +84,21 @@ const BUILD_CHART_STORAGE = {
   key: BUILD_CHART_KEY, backupKey: BUILD_CHART_KEY + "_last_good", unit: BUILD_CHART_UNIT,
 };
 
+const CONGRUENCE_KEY = "zhiguang_108_congruence_preview_v1";
+const CONGRUENCE_STORAGE = {
+  key: CONGRUENCE_KEY, backupKey: CONGRUENCE_KEY + "_last_good", unit: CONGRUENCE_UNIT,
+};
+
+const DECIMAL_COMPARE_KEY = "zhiguang_108_decimal_compare_preview_v1";
+const DECIMAL_COMPARE_STORAGE = {
+  key: DECIMAL_COMPARE_KEY, backupKey: DECIMAL_COMPARE_KEY + "_last_good", unit: DECIMAL_COMPARE_UNIT,
+};
+
+const FRACTION_COMPARE_KEY = "zhiguang_108_fraction_compare_preview_v1";
+const FRACTION_COMPARE_STORAGE = {
+  key: FRACTION_COMPARE_KEY, backupKey: FRACTION_COMPARE_KEY + "_last_good", unit: FRACTION_COMPARE_UNIT,
+};
+
 export const MATH_STORAGE = {
   writing: WRITING_STORAGE,
   comparison: COMPARISON_STORAGE,
@@ -98,6 +115,9 @@ export const MATH_STORAGE = {
   chart: CHART_STORAGE,
   triangleAngles: TRIANGLE_ANGLES_STORAGE,
   buildChart: BUILD_CHART_STORAGE,
+  congruence: CONGRUENCE_STORAGE,
+  decimalCompare: DECIMAL_COMPARE_STORAGE,
+  fractionCompare: FRACTION_COMPARE_STORAGE,
 } satisfies Record<MathPreviewMode, UnitStorageScope>;
 
 type StoragePort = Pick<Storage, "getItem" | "setItem">;

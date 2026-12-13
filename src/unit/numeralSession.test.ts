@@ -2,8 +2,9 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { COMPARISON_UNIT } from "./comparisonContent";
 import { QUESTIONS } from "./numeralContent";
+import { READING_UNIT } from "./readingContent";
 import { applyUnitAction, isUnitSave, normalizeDigits, startUnit, summarize, type UnitSave } from "./numeralSession";
-import { COMPARISON_STORAGE, persistUnit, readUnit, UNIT_BACKUP_KEY, UNIT_SAVE_KEY } from "./numeralStorage";
+import { COMPARISON_STORAGE, persistUnit, readUnit, READING_STORAGE, UNIT_BACKUP_KEY, UNIT_SAVE_KEY } from "./numeralStorage";
 
 function answer(save: UnitSave, value: string) {
   return applyUnitAction(applyUnitAction(save, { type: "draft", value }), { type: "submit" });
@@ -168,4 +169,62 @@ test("comparison storage cannot overwrite writing progress and rejects a writing
   storage.setItem(scope.key, written.raw!);
   assert.throws(() => readUnit(storage, scope), /版本/);
   assert.equal(storage.getItem(scope.key), written.raw);
+});
+
+test("reading choices express distinct numbers and reject answers belonging to other questions", () => {
+  function decodeGroup(group: string) {
+    const positions = { 千: 1000, 百: 100, 十: 10 };
+    const chunks = group.match(/[一二三四五六七八九][千百十]?/gu) ?? [];
+    assert.equal(chunks.join(""), group.replaceAll("零", ""));
+    return chunks.reduce((sum, [digit, place]) =>
+      sum + "零一二三四五六七八九".indexOf(digit) * (positions[place as keyof typeof positions] ?? 1), 0);
+  }
+  for (const [index, question] of READING_UNIT.questions.entries()) {
+    assert.equal(new Set(question.choices.map(choice => choice.value)).size, 3);
+    const matching = question.choices.filter(choice => String(choice.value) === question.answer);
+    assert.equal(matching.length, 1);
+    for (const choice of question.choices) {
+      assert.match(choice.label, /^[一二三四五六七八九千百十零]+萬[一二三四五六七八九千百十零]*$/u);
+      const [high, low] = choice.label.split("萬");
+      assert.equal(decodeGroup(high) * 10000 + decodeGroup(low), choice.value, choice.label);
+      assert.equal(READING_UNIT.parseAnswer(String(choice.value), index), String(choice.value));
+    }
+    const other = READING_UNIT.questions[(index + 1) % READING_UNIT.questions.length];
+    assert.equal(READING_UNIT.parseAnswer(other.answer, index), null);
+  }
+});
+
+test("reading keeps the accepted answer scoped to the current question and the reading slot", () => {
+  const scope = READING_STORAGE;
+  const unit = scope.unit;
+  const data = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); },
+  };
+  const writing = persistUnit(storage, null, startUnit(null, "writing"));
+  const comparison = persistUnit(storage, null, startUnit(null, "compare", COMPARISON_UNIT), COMPARISON_STORAGE);
+  const initial = persistUnit(storage, null, startUnit(null, "reading", unit), scope);
+  let save = initial.save!;
+  const wrongChoice = applyUnitAction(save, { type: "draft", value: "40600000" }, unit);
+  assert.equal(applyUnitAction(wrongChoice, { type: "submit" }, unit), wrongChoice);
+  for (const [index, question] of unit.questions.entries()) {
+    if (index === 3) save = applyUnitAction(save, { type: "hint" }, unit);
+    save = applyUnitAction(save, { type: "draft", value: question.answer }, unit);
+    save = applyUnitAction(save, { type: "submit" }, unit);
+    assert.equal(save.phase, "review");
+    assert.ok(isUnitSave(save, unit));
+    const mismatched = structuredClone(save);
+    mismatched.records[index].firstAnswer = { value: "6000000", correct: false };
+    mismatched.records[index].wrongAttempts = 1;
+    assert.equal(isUnitSave(mismatched, unit), false);
+    save = applyUnitAction(save, { type: "confirm" }, unit);
+  }
+  assert.equal(save.phase, "summary");
+  assert.equal(summarize(save, unit).independent, 1);
+  const finished = persistUnit(storage, initial.raw, save, scope);
+  assert.deepEqual(readUnit(storage, scope), finished);
+  assert.equal(storage.getItem(scope.backupKey), initial.raw);
+  assert.deepEqual(readUnit(storage), writing);
+  assert.deepEqual(readUnit(storage, COMPARISON_STORAGE), comparison);
 });

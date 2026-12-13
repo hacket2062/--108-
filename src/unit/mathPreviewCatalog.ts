@@ -24,6 +24,11 @@ export const MATH_PREVIEWS = {
     title: "星庫整數乘法",
     description: "拆開十位和個位，分別算出部分積。",
   },
+  angle: {
+    path: "/angle-preview",
+    title: "星庫量角觀測",
+    description: "找準起始 0°，用內圈或外圈刻度量角。",
+  },
   division: {
     path: "/divide-preview",
     title: "星庫整數除法",
